@@ -1,63 +1,59 @@
-# JSLT IntelliJ Language Plugin
+# JSLT Language Support (IntelliJ Plugin)
+
+[![CI](https://github.com/DineshSolanki/jslt-intellij-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/DineshSolanki/jslt-intellij-plugin/actions/workflows/ci.yml)
+
+Full-featured JetBrains IDE plugin for [Schibsted JSLT](https://github.com/schibsted/jslt) (**v0.2.0** / Jackson 3) — a complete query and transformation language for JSON.
+
+> **Maintained Fork:** This repository (`DineshSolanki/jslt-intellij-plugin`) is the actively maintained fork of [`fuchsst/jslt-intellij-plugin`](https://github.com/fuchsst/jslt-intellij-plugin).
+> **Website:** [dineshsolanki.github.io/jslt-intellij-plugin](https://dineshsolanki.github.io/jslt-intellij-plugin/)
+
+---
 
 ## Features
 
-* Syntax Highlighting
-  * color by token type
-  * differentiate global/local/parameter variables
-  * differentiate buildin/def functions
-  * highlight JSLT in YAML multiline text (">") if first line of text start with `// JSLT`
-* Line comment code 
-* Parenthesis Matching
-* Code Folding
-* Code Auto Format (Ctrl+Alt+L)
-* Code Navigation
-  * Code Outline
-  * Goto imported File
-  * Jump to variable declaration
-  * Jump to function declaration
-  * Show variable usages
-  * Show function usages
-* Refactoring: rename variables/parameter/functions
-* Code Completion
-  * keyword suggestions (let, if, else, for, import, def, etc.)
-  * built-in functions with inline documentation (40+ functions)
-  * user-defined functions with parameter count
-  * meaningful error messages for invalid tokens and parse errors
-* Validations
-  * error for non-existing file referenced in import
-  * error for non-existing import alias referenced by function
-  * error for non-existing function referenced via import alias
-  * error for undeclared variables
-  * error for duplicate declared variables
-  * error for duplicate declared functions
-  * error for duplicate function parameters
-  * error for duplicate declared import aliases
-  * error for duplicate key in object
-  * error if number of parameters in function call does not match function signature
-  * warn for call of unknown function
-  * warn on unused import alias
-  * warn on unused variable declaration
-  * warn on unused function declaration
-  * warn on unused function parameter
-* JSLT Execution
-  * dialog box that allows to select/write an input JSON, a JSLT transformation and shows the output
-  * "Execute JSLT Transformation" action in context menu
-  * "Execute JSLT With..." submenu showing available JSON/JSLT files in the project (grouped by directory)
+### Live Preview & Execution (JSLT 0.2.0)
+* **JSLT Preview Tool Window:** Dockable split-view panel with debounced auto-run on edits, per-file paired JSON persistence, inline error reporting, and viewer-mode JSON output.
+* **Relative `import` Resolution:** Executes multi-file JSLT transformations by resolving `import` statements relative to the active `.jslt` file.
+* **Run Configurations & Gutter Icons:** Save `.jslt` + `.json` pairs as IntelliJ Run Configurations or click the green ▶ gutter icon to run transformations.
+* **Context Menu Actions:** *"Execute JSLT Transformation"* and *"Execute JSLT With..."* (grouped by project directory).
 
-## ToDO
+### Code Intelligence
+* **Smart Code Completion:**
+  * Keywords (`let`, `if`, `else`, `for`, `import`, `def`, `true`, `false`, `null`).
+  * 49+ built-in functions with `()` auto-insertion and smart caret placement.
+  * User-defined `def` functions and imported `alias:func` functions.
+  * **JSON Path Completion:** Suggests `.field` keys from the paired sample JSON file.
+* **Quick Documentation (`Ctrl+Q` / Hover):** Rich HTML docs for built-in functions (with examples), `def` functions (including preceding `//` comments), `let` variables, and parameters.
+* **Parameter Info (`Ctrl+P`):** Highlights active parameters inside built-in and user-defined function calls.
+* **Parameter Name Inlay Hints:** Inline parameter name hints at function call sites.
 
-* Syntax Highlighting
-    * highlight JSLT in multiline strings in Java/Scala/Kotlin files if first line of text start with `// JSLT`
+### Quick Fixes, Templates & Refactoring
+* **Quick Fixes (`Alt+Enter`):**
+  * Remove unused variables, functions, and import aliases.
+  * Create `let` variable or `def` function stubs for undefined references.
+* **Live Templates:** `let`, `def`, `for`, `forobj`, `ife`, `match`.
+* **Postfix Completion:** `.for`, `.if`, `.size`, `.str`.
+* **Rename & Navigation:** Safe rename refactoring, Code Outline, Go to Declaration / Imported File, Find Usages.
 
-## Know issues
+### Validations & Language Injection
+* **Semantic Checks:** Arity validation for built-in and user-defined functions, duplicate declarations/keys, undefined symbols, unused declarations, and **circular import detection**.
+* **Language Injection:**
+  * **YAML:** Multiline text blocks (`>`) starting with `// JSLT`.
+  * **Java:** String literals and text blocks (`"""`) starting with `// JSLT`.
+* **Editing Polish:** Syntax highlighting (global/local/parameter variables, built-in vs. user functions), line commenting, brace matching, code folding, and auto-formatting (`Ctrl+Alt+L`).
 
+---
 
-## Build Notes
+## Building & Testing
 
-The parser code generated from the src/main/grammar/jslt.bnf by grammarKit has to run twice as it does not recognise the Util-Classes, that are compiled later.
-Therefore, the build is not completely Gradle based and the generated code is checked into Git.
-Run the "Generate Parser Code" from the context menu of the bnf-file within IntelliJ (twice) before build if the grammar changed.
+```bash
+# Run unit & platform tests
+./gradlew test
 
-The build task throws an exception on the `buildSearchableOptions` task (`Process 'command '.../.gradle/caches/modules-2/files-2.1/com.jetbrains/jbre/jbr_jcef-11_0_14_1-linux-x64-b2043.25/extracted/jbr/bin/java'' finished with non-zero exit value 3`) on the first run.
-Execute the task a second time, and it should build.
+# Build distributable plugin ZIP (build/distributions/)
+./gradlew buildPlugin
+```
+
+### Build Notes
+* The generated parser/lexer in `src/main/gen` is checked into Git. If you modify `src/main/grammar/jslt.bnf` or `jslt.flex`, regenerate the parser/lexer from IntelliJ IDEA using the **Grammar-Kit** plugin.
+* Minimum supported IDE version: **2025.1** (`sinceBuild = 251`).

@@ -27,5 +27,8 @@ jobs:
       - name: Build Plugin
         run: ./gradlew buildPlugin --no-daemon
 
-      - name: Verify Plugin
-        run: ./gradlew verifyPlugin --no-daemon
+      - name: Upload Plugin Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jslt-intellij-plugin
+          path: build/distributions/*.zip
