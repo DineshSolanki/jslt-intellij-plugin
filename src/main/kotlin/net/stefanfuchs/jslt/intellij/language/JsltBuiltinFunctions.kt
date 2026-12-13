@@ -89,7 +89,7 @@ object JsltBuiltinFunctions {
         BuiltinFunctionSpec(
             "fallback", "General",
             listOf(ParamSpec("arg1"), ParamSpec("arg2", variadic = true)), "value", ArityRule.Variadic(1),
-            "Returns the first argument that is not null, [], or {}.",
+            "Returns the first argument that is not null, [], or {}. Note: 0 and false are treated as valid values (not fallen back).",
             """fallback(.nickname, .name, "anonymous")"""
         ),
         BuiltinFunctionSpec(
@@ -246,7 +246,7 @@ object JsltBuiltinFunctions {
         BuiltinFunctionSpec(
             "boolean", "Boolean",
             listOf(ParamSpec("value")), "boolean", ArityRule.Fixed(1),
-            "Converts the value to a boolean."
+            "Converts the value to a boolean. Falsy values in JSLT: null, false, 0, \"\", [], and {}."
         ),
         BuiltinFunctionSpec(
             "not", "Boolean",
@@ -322,12 +322,13 @@ object JsltBuiltinFunctions {
         BuiltinFunctionSpec(
             "parse-time", "Time",
             listOf(ParamSpec("time"), ParamSpec("format"), ParamSpec("fallback", optional = true)), "double", ArityRule.Range(2, 3),
-            "Parses time string according to format into seconds since epoch."
+            "Parses time string according to Java DateTimeFormatter format into seconds since epoch (defaults to UTC if no timezone is in input/format)."
         ),
         BuiltinFunctionSpec(
             "format-time", "Time",
             listOf(ParamSpec("timestamp"), ParamSpec("format"), ParamSpec("timezone", optional = true)), "string", ArityRule.Range(2, 3),
-            "Formats timestamp (seconds since epoch) using format and optional timezone."
+            "Formats timestamp (in epoch SECONDS, not milliseconds; divide ms by 1000) using format and optional timezone.",
+            """format-time(.timestampMs / 1000, "yyyy-MM-dd'T'HH:mm:ssX", "UTC")"""
         ),
 
         // URL
@@ -335,6 +336,14 @@ object JsltBuiltinFunctions {
             "parse-url", "URL",
             listOf(ParamSpec("url")), "object", ArityRule.Fixed(1),
             "Parses a URL string into an object with scheme, host, port, path, query, fragment."
+        ),
+
+        // ExperimentalModule
+        BuiltinFunctionSpec(
+            "group-by", "Experimental",
+            listOf(ParamSpec("array"), ParamSpec("key"), ParamSpec("value", optional = true)), "object", ArityRule.Range(2, 3),
+            "Groups array elements into an object by key (requires ExperimentalModule).",
+            """group-by(.items, .category, .name)"""
         )
     )
 

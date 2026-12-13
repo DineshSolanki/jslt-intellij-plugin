@@ -25,8 +25,28 @@ class JsltPostfixTemplateProvider : PostfixTemplateProvider {
         JsltWrapTemplate("for", "[for (", ") .]", this),
         JsltWrapTemplate("if", "if (", ") . else null", this),
         JsltWrapTemplate("size", "size(", ")", this),
-        JsltWrapTemplate("str", "string(", ")", this)
+        JsltWrapTemplate("str", "string(", ")", this),
+        JsltWrapTemplate("fallback", "fallback(", ", null)", this),
+        JsltNotNullPostfixTemplate(this)
     )
+
+    private class JsltNotNullPostfixTemplate(provider: PostfixTemplateProvider) :
+        PostfixTemplateWithExpressionSelector(
+            "jslt.notnull",
+            "notnull",
+            "if (<expr> != null) <expr> else null",
+            JsltExprSelector(),
+            provider
+        ) {
+        override fun expandForChooseExpression(expression: PsiElement, editor: Editor) {
+            val document = editor.document
+            val range = expression.textRange
+            val exprText = expression.text
+            val replacement = "if ($exprText != null) $exprText else null"
+            document.replaceString(range.startOffset, range.endOffset, replacement)
+            editor.caretModel.moveToOffset(range.startOffset + replacement.length)
+        }
+    }
 
     override fun getTemplates(): Set<PostfixTemplate> = templates
 

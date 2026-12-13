@@ -2,6 +2,7 @@ package net.stefanfuchs.jslt.intellij.language
 
 import com.intellij.codeInsight.documentation.DocumentationManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
 
 class JsltCompletionAndDocsTest : BasePlatformTestCase() {
 
@@ -71,5 +72,90 @@ class JsltCompletionAndDocsTest : BasePlatformTestCase() {
             {"val": ${'$'}newName}
             """.trimIndent()
         )
+    }
+
+    fun testJsonPathCompletionFromPairedFile() {
+        val jsonFile = myFixture.addFileToProject(
+            "payload.json",
+            """{"customer": {"firstName": "Ada", "email": "ada@example.com"}}"""
+        )
+        val jsltFile = myFixture.configureByText(
+            "path_comp.jslt",
+            """{"name": .customer.first<caret>}"""
+        )
+        val settings = JsltExecutionSettings.getInstance(project)
+        settings.setPairedJsonPath(jsltFile.virtualFile.path, jsonFile.virtualFile.path)
+        try {
+            myFixture.completeBasic()
+            myFixture.checkResult("""{"name": .customer.firstName<caret>}""")
+        } finally {
+            settings.setPairedJsonPath(jsltFile.virtualFile.path, null)
+        }
+    }
+
+    fun testBuiltinFunctionDocumentation() {
+        myFixture.configureByText(
+            "builtin_doc.jslt",
+            """{"v": form<caret>at-time(now(), "yyyy")}"""
+        )
+        val elementAtCaret = myFixture.file.findElementAt(myFixture.caretOffset)
+        val doc = JsltDocumentationProvider().generateDoc(elementAtCaret, elementAtCaret)
+        assertNotNull(doc)
+        assertTrue(doc!!.contains("format-time"))
+        assertTrue(doc.contains("Time (built-in)"))
+    }
+
+    fun testCustomFunctionCompletion() {
+        val settings = JsltExecutionSettings.getInstance(project)
+        settings.customFunctions = mutableListOf("enrich-event")
+        try {
+            myFixture.configureByText("custom_comp.jslt", """{"e": enri<caret>}""")
+            myFixture.completeBasic()
+            myFixture.checkResult("""{"e": enrich-event(<caret>)}""")
+        } finally {
+            settings.customFunctions = mutableListOf()
+        }
+    }
+
+    fun testInlineJsonAndForPipeContextCompletion() {
+        val jsltFile = myFixture.configureByText(
+            "for_comp.jslt",
+            """{"skus": [for (.orders) .sk<caret>]}"""
+        )
+        val settings = JsltExecutionSettings.getInstance(project)
+        settings.setInlineInputJson(
+            jsltFile.virtualFile.path,
+            """{"customer": {"email": "ada@example.com"}, "orders": [{"skuCode": "SKU-1"}]}"""
+        )
+        try {
+            myFixture.completeBasic()
+            myFixture.checkResult("""{"skus": [for (.orders) .skuCode<caret>]}""")
+
+            myFixture.configureByText("pipe_comp.jslt", """.customer | {"mail": .em<caret>}""")
+            settings.setInlineInputJson(
+                myFixture.file.virtualFile.path,
+                """{"customer": {"email": "ada@example.com"}}"""
+            )
+            myFixture.completeBasic()
+            myFixture.checkResult(""".customer | {"mail": .email<caret>}""")
+        } finally {
+            settings.setInlineInputJson(jsltFile.virtualFile.path, "")
+            settings.setInlineInputJson(myFixture.file.virtualFile.path, "")
+        }
+    }
+
+    fun testExternalVariableFieldCompletion() {
+        val jsltFile = myFixture.configureByText(
+            "ext_comp.jslt",
+            """{"t": ${'$'}headers.ten<caret>}"""
+        )
+        val settings = JsltExecutionSettings.getInstance(project)
+        settings.setExternalVarsJson(jsltFile.virtualFile.path, """{"headers": {"tenantId": "acme"}}""")
+        try {
+            myFixture.completeBasic()
+            myFixture.checkResult("""{"t": ${'$'}headers.tenantId<caret>}""")
+        } finally {
+            settings.setExternalVarsJson(jsltFile.virtualFile.path, "{}")
+        }
     }
 }

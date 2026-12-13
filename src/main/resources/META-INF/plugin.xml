@@ -34,6 +34,8 @@
     <depends>com.intellij.modules.json</depends>
     <depends optional="true" config-file="jslt-yaml.xml">org.jetbrains.plugins.yaml</depends>
     <depends optional="true" config-file="jslt-java.xml">com.intellij.modules.java</depends>
+    <depends optional="true" config-file="jslt-kotlin.xml">org.jetbrains.kotlin</depends>
+    <depends optional="true" config-file="jslt-scala.xml">org.intellij.scala</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType
@@ -117,9 +119,21 @@
         <runLineMarkerContributor
                 language="JSLT"
                 implementationClass="net.stefanfuchs.jslt.intellij.language.execution.JsltRunLineMarkerContributor"/>
+        <projectConfigurable
+                parentId="tools"
+                instance="net.stefanfuchs.jslt.intellij.language.ui.JsltConfigurable"
+                id="net.stefanfuchs.jslt.configurable"
+                displayName="JSLT Language Support"/>
     </extensions>
 
     <actions>
+        <action id="JsltCreateFileAction"
+                class="net.stefanfuchs.jslt.intellij.language.actions.CreateJsltFileAction"
+                text="JSLT File"
+                description="Create a new JSLT transformation file">
+            <add-to-group group-id="NewGroup" anchor="before" relative-to-action="NewFile"/>
+        </action>
+
         <action id="JsltExecuteAction"
                 class="net.stefanfuchs.jslt.intellij.language.actions.JsltExecuteAction"
                 text="Execute JSLT Transformation"

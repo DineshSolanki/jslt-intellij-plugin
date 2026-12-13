@@ -1,0 +1,6 @@
+// Apache Camel JSLT Transformation (uses $headers from Exchange)
+{
+  "correlationId": $headers.breadcrumbId,
+  "timestamp": format-time(now(), "yyyy-MM-dd'T'HH:mm:ssX", "UTC"),
+  "payload": .
+}

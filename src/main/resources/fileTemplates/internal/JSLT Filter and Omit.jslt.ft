@@ -1,0 +1,5 @@
+// Copy all fields except sensitive/internal ones
+{
+  "processedAt": format-time(now(), "yyyy-MM-dd'T'HH:mm:ssX", "UTC"),
+  * - secret, internal : .
+}

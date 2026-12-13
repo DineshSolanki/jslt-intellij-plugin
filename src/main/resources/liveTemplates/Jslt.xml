@@ -69,4 +69,74 @@
             <option name="JSLT" value="true"/>
         </context>
     </template>
+
+    <template name="merge"
+              value="{&#10;  &quot;$KEY$&quot;: $VAL$,&#10;  * : .&#10;}$END$"
+              description="Copy object while overriding/adding fields"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="KEY" expression="" defaultValue="&quot;key&quot;" alwaysStopAt="true"/>
+        <variable name="VAL" expression="" defaultValue="&quot;value&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="JSLT" value="true"/>
+        </context>
+    </template>
+
+    <template name="omit"
+              value="{&#10;  * - $FIELDS$ : .&#10;}$END$"
+              description="Copy object while omitting fields"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="FIELDS" expression="" defaultValue="&quot;secret, internal&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="JSLT" value="true"/>
+        </context>
+    </template>
+
+    <template name="parent"
+              value="let $PARENT$ = .&#10;[for (.$ARRAY$) {&#10;  &quot;item&quot;: .,&#10;  &quot;parent&quot;: $$$PARENT$$END$&#10;}]"
+              description="Access parent context inside a for comprehension"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="PARENT" expression="" defaultValue="&quot;parent&quot;" alwaysStopAt="true"/>
+        <variable name="ARRAY" expression="" defaultValue="&quot;items&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="JSLT" value="true"/>
+        </context>
+    </template>
+
+    <template name="nullsafe"
+              value="if ($EXPR$ != null) $EXPR$ else $DEFAULT$$END$"
+              description="Null-safe guard with default value"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="EXPR" expression="" defaultValue="&quot;.field&quot;" alwaysStopAt="true"/>
+        <variable name="DEFAULT" expression="" defaultValue="&quot;null&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="JSLT" value="true"/>
+        </context>
+    </template>
+
+    <template name="pipe"
+              value="$EXPR$ | {&#10;  $END$&#10;}"
+              description="Pipe context into a transformation block"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="EXPR" expression="" defaultValue="&quot;.data&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="JSLT" value="true"/>
+        </context>
+    </template>
+
+    <template name="tsms"
+              value="format-time($TS$ / 1000, &quot;$FORMAT$&quot;)$END$"
+              description="Format epoch milliseconds using format-time (seconds)"
+              toReformat="true"
+              toShortenFQNames="false">
+        <variable name="TS" expression="" defaultValue="&quot;.timestamp&quot;" alwaysStopAt="true"/>
+        <variable name="FORMAT" expression="" defaultValue="&quot;yyyy-MM-dd'T'HH:mm:ssX&quot;" alwaysStopAt="true"/>
+        <context>
+            <option name="JSLT" value="true"/>
+        </context>
+    </template>
 </templateSet>

@@ -10,6 +10,8 @@ import com.intellij.psi.TokenType
 import com.intellij.psi.util.childrenOfType
 import com.intellij.psi.util.elementType
 import com.schibsted.spt.data.jslt.impl.BuiltinFunctions
+import com.schibsted.spt.data.jslt.impl.ExperimentalModule
+import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
 import net.stefanfuchs.jslt.intellij.language.psi.*
 
 
@@ -25,13 +27,26 @@ class JsltAnnotator : Annotator {
             is JsltImportDeclaration -> annotateImportDecl(element, holder)
             is JsltPair -> annotatePair(element, holder)
             is JsltFunctionCall -> annotateFunctionCall(element, holder)
+            is JsltIfStatement -> annotateIfStatement(element, holder)
+            is JsltComparativeExpr -> annotateComparativeExpr(element, holder)
+            is JsltAdditiveExpr -> annotateAdditiveExpr(element, holder)
         }
 
         // Check for BAD_CHARACTER tokens
         if (element.node.elementType == TokenType.BAD_CHARACTER) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Unexpected character: '${element.text}'")
-                .create()
+            if (element.text == "\\") {
+                holder
+                    .newAnnotation(
+                        HighlightSeverity.ERROR,
+                        "Unescaped backslash in JSLT string (use '\\\\' for regex escapes like '\\\\d')"
+                    )
+                    .withFix(ReplaceWithExpressionQuickFix("Escape backslash ('\\\\')", element, "\\\\"))
+                    .create()
+            } else {
+                holder
+                    .newAnnotation(HighlightSeverity.ERROR, "Unexpected character: '${element.text}'")
+                    .create()
+            }
         }
     }
 
@@ -64,9 +79,18 @@ class JsltAnnotator : Annotator {
         val varDecl = element.reference.resolve()
         if (varDecl == null) {
             val varName = element.name ?: element.text.removePrefix("$")
-            holder.newAnnotation(HighlightSeverity.WARNING, "Unknown variable")
-                .withFix(CreateLetVariableQuickFix(varName))
-                .create()
+            val settings = JsltExecutionSettings.getInstance(element.project)
+            if (varName in settings.knownExternalVariables) {
+                holder
+                    .newAnnotation(HighlightSeverity.INFORMATION, "External runtime variable")
+                    .range(element.textRange)
+                    .textAttributes(JsltSyntaxHighlighter.GLOBAL_VARIABLE)
+                    .create()
+            } else {
+                holder.newAnnotation(HighlightSeverity.WARNING, "Unknown variable")
+                    .withFix(CreateLetVariableQuickFix(varName))
+                    .create()
+            }
         } else if (varDecl.elementType == JsltTypes.FUNCTION_DECL_PARAM_DECL) {
             holder
                 .newAnnotation(HighlightSeverity.INFORMATION, "Function parameter")
@@ -93,6 +117,11 @@ class JsltAnnotator : Annotator {
                 .newAnnotation(HighlightSeverity.ERROR, "Duplicate variable declaration")
                 .create()
         } else {
+            if (isShadowingOuterVariable(element)) {
+                holder
+                    .newAnnotation(HighlightSeverity.WEAK_WARNING, "Variable '${element.name}' shadows an outer declaration")
+                    .create()
+            }
             // Check if variable is unused
             if (!isVariableUsed(element)) {
                 holder
@@ -110,9 +139,11 @@ class JsltAnnotator : Annotator {
             // Check if it's a built-in function (from JSLT library or our documentation)
             val isBuiltinFromLibrary = funcName in BuiltinFunctions.functions.keys
             val isDocumented = JsltBuiltinFunctionDocumentation.getDocumentation(funcName) != null
+            val isCustomFunc = funcName in JsltExecutionSettings.getInstance(element.project).customFunctions
             
-            if (isBuiltinFromLibrary || isDocumented) {
-                val doc = JsltBuiltinFunctionDocumentation.getDocumentation(funcName) ?: "Built-in function"
+            if (isBuiltinFromLibrary || isDocumented || isCustomFunc) {
+                val doc = JsltBuiltinFunctionDocumentation.getDocumentation(funcName)
+                    ?: if (isCustomFunc) "Custom Java function" else "Built-in function"
                 holder
                     .newAnnotation(HighlightSeverity.INFORMATION, doc)
                     .range(element.textRange)
@@ -142,9 +173,18 @@ class JsltAnnotator : Annotator {
                             .create()
                     } else {
                         val importedFile = importDecl.node.findChildByType(JsltTypes.IMPORT_FILE_STRING)?.text
-                        holder
-                            .newAnnotation(HighlightSeverity.ERROR, "Function not found in imported file $importedFile")
-                            .create()
+                        val isExperimentalImport = importedFile?.removeSurrounding("\"") == ExperimentalModule.URI
+                        if (isExperimentalImport && ExperimentalModule().getCallable(funcName) != null) {
+                            holder
+                                .newAnnotation(HighlightSeverity.INFORMATION, "Experimental module function")
+                                .range(element.textRange)
+                                .textAttributes(JsltSyntaxHighlighter.BUILDIN_FUNCTION_NAME)
+                                .create()
+                        } else {
+                            holder
+                                .newAnnotation(HighlightSeverity.ERROR, "Function not found in imported file $importedFile")
+                                .create()
+                        }
                     }
                 }
 
@@ -187,13 +227,15 @@ class JsltAnnotator : Annotator {
     }
 
     private fun annotateImportDecl(element: JsltImportDeclaration, holder: AnnotationHolder) {
+        val importString = element.node.findChildByType(JsltTypes.IMPORT_FILE_STRING)?.text?.removeSurrounding("\"")
+        val isExperimentalImport = importString == ExperimentalModule.URI
         val resolvedFile = element.reference.resolve() as? JsltFile
-        if (resolvedFile == null) {
+        if (!isExperimentalImport && resolvedFile == null) {
             holder
                 .newAnnotation(HighlightSeverity.ERROR, "Referenced import file not found!")
                 .range(element.reference.absoluteRange)
                 .create()
-        } else if (hasCircularImport(element.containingFile as? JsltFile, resolvedFile)) {
+        } else if (resolvedFile != null && hasCircularImport(element.containingFile as? JsltFile, resolvedFile)) {
             holder
                 .newAnnotation(HighlightSeverity.ERROR, "Circular import detected")
                 .range(element.reference.absoluteRange)
@@ -368,6 +410,107 @@ class JsltAnnotator : Annotator {
         })
         
         return isUsed
+    }
+
+    private fun isShadowingOuterVariable(variableDecl: JsltLetVariableDecl): Boolean {
+        val varName = variableDecl.name ?: return false
+        val letAssignment = variableDecl.parent as? JsltLetAssignment ?: return false
+        var ancestor = letAssignment.parent?.parent
+        while (ancestor != null) {
+            if (ancestor is JsltFile ||
+                ancestor is JsltFunctionBody ||
+                ancestor is JsltObjectBody ||
+                ancestor is JsltArrayForBody ||
+                ancestor is JsltObjectComprehensionForBody
+            ) {
+                val outerLet = ancestor.childrenOfType<JsltLetAssignment>()
+                    .firstOrNull { it != letAssignment && it.name == varName }
+                if (outerLet != null) return true
+            }
+            if (ancestor is JsltFunctionDecl) {
+                val outerParam = ancestor.functionDeclParamList?.functionDeclParamDeclList
+                    ?.firstOrNull { it.name == varName }
+                if (outerParam != null) return true
+            }
+            ancestor = ancestor.parent
+        }
+        return false
+    }
+
+    private fun annotateIfStatement(element: JsltIfStatement, holder: AnnotationHolder) {
+        if (element.elseIfBranchList.isNotEmpty()) return
+        val elseBranch = element.elseBranch ?: return
+        val thenText = element.functionBody?.text?.trim() ?: return
+        val elseText = elseBranch.functionBody?.text?.trim() ?: return
+        if (thenText == "true" && elseText == "false") {
+            val condText = element.parenthesisExpr?.expr?.text?.trim() ?: return
+            holder
+                .newAnnotation(HighlightSeverity.WEAK_WARNING, "Redundant if-else can be simplified to 'boolean($condText)'")
+                .range(element.textRange)
+                .withFix(ReplaceWithExpressionQuickFix("Simplify to 'boolean($condText)'", element, "boolean($condText)"))
+                .create()
+        }
+    }
+
+    private fun annotateComparativeExpr(element: JsltComparativeExpr, holder: AnnotationHolder) {
+        if (element.comparator?.text != "==") return
+        val exprs = element.additiveExprList
+        if (exprs.size != 2) return
+        val leftText = exprs[0].text.trim()
+        val rightText = exprs[1].text.trim()
+        val sizeExprText = when {
+            rightText == "0" -> leftText
+            leftText == "0" -> rightText
+            else -> return
+        }
+        val sizeCall = com.intellij.psi.util.PsiTreeUtil.findChildOfType(
+            if (rightText == "0") exprs[0] else exprs[1],
+            JsltFunctionCall::class.java,
+            false
+        ) ?: return
+        if (sizeCall.text.trim() == sizeExprText &&
+            sizeCall.functionName.name == "size" &&
+            sizeCall.exprList.size == 1
+        ) {
+            val argText = sizeCall.exprList[0].text.trim()
+            holder
+                .newAnnotation(HighlightSeverity.WEAK_WARNING, "Redundant size check can be simplified to 'not($argText)'")
+                .range(element.textRange)
+                .withFix(ReplaceWithExpressionQuickFix("Simplify to 'not($argText)'", element, "not($argText)"))
+                .create()
+        }
+    }
+
+    private fun annotateAdditiveExpr(element: JsltAdditiveExpr, holder: AnnotationHolder) {
+        val operators = element.additiveOperatorList
+        val operands = element.multiplicativeExprList
+        if (operators.isEmpty() || operands.size < 2) return
+
+        for (i in operators.indices) {
+            if (operators[i].text != "+") continue
+            val leftObj = com.intellij.psi.util.PsiTreeUtil.findChildOfType(operands[i], JsltObject::class.java, false)
+            val rightObj = com.intellij.psi.util.PsiTreeUtil.findChildOfType(operands.getOrNull(i + 1), JsltObject::class.java, false)
+            if (leftObj == null || rightObj == null) continue
+            if (leftObj.text.trim() != operands[i].text.trim() || rightObj.text.trim() != operands[i + 1].text.trim()) continue
+
+            val leftKeys = extractObjectKeys(leftObj)
+            val rightKeys = extractObjectKeys(rightObj)
+            val overlap = leftKeys.intersect(rightKeys)
+            if (overlap.isNotEmpty()) {
+                holder
+                    .newAnnotation(
+                        HighlightSeverity.WEAK_WARNING,
+                        "JSLT object '+' is left-biased: left key(s) ${overlap.joinToString(", ") { "'$it'" }} take precedence over right"
+                    )
+                    .range(operators[i].textRange)
+                    .create()
+            }
+        }
+    }
+
+    private fun extractObjectKeys(obj: JsltObject): Set<String> {
+        val pairs = obj.objectBody?.pairs ?: return emptySet()
+        return pairs.pairList.mapNotNull { it.exprList.firstOrNull()?.text?.trim()?.removeSurrounding("\"") }.toSet()
     }
 
 }

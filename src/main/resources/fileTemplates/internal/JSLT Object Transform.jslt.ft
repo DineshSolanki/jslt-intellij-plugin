@@ -1,0 +1,11 @@
+// Transform input object with fallback and array mapping
+let parent = .
+
+{
+  "id": .id,
+  "name": fallback(.displayName, .name, "Unknown"),
+  "items": [for (.items) {
+    "sku": .sku,
+    "parentId": $parent.id
+  }]
+}
