@@ -2,6 +2,7 @@ package net.stefanfuchs.jslt.intellij.language
 
 import com.intellij.codeInsight.documentation.DocumentationManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
 
 class JsltCompletionAndDocsTest : BasePlatformTestCase() {
 
@@ -71,5 +72,48 @@ class JsltCompletionAndDocsTest : BasePlatformTestCase() {
             {"val": ${'$'}newName}
             """.trimIndent()
         )
+    }
+
+    fun testJsonPathCompletionFromPairedFile() {
+        val jsonFile = myFixture.addFileToProject(
+            "payload.json",
+            """{"customer": {"firstName": "Ada", "email": "ada@example.com"}}"""
+        )
+        val jsltFile = myFixture.configureByText(
+            "path_comp.jslt",
+            """{"name": .customer.first<caret>}"""
+        )
+        val settings = JsltExecutionSettings.getInstance(project)
+        settings.setPairedJsonPath(jsltFile.virtualFile.path, jsonFile.virtualFile.path)
+        try {
+            myFixture.completeBasic()
+            myFixture.checkResult("""{"name": .customer.firstName<caret>}""")
+        } finally {
+            settings.setPairedJsonPath(jsltFile.virtualFile.path, null)
+        }
+    }
+
+    fun testBuiltinFunctionDocumentation() {
+        myFixture.configureByText(
+            "builtin_doc.jslt",
+            """{"v": form<caret>at-time(now(), "yyyy")}"""
+        )
+        val elementAtCaret = myFixture.file.findElementAt(myFixture.caretOffset)
+        val doc = JsltDocumentationProvider().generateDoc(elementAtCaret, elementAtCaret)
+        assertNotNull(doc)
+        assertTrue(doc!!.contains("format-time"))
+        assertTrue(doc.contains("Time (built-in)"))
+    }
+
+    fun testCustomFunctionCompletion() {
+        val settings = JsltExecutionSettings.getInstance(project)
+        settings.customFunctions = mutableListOf("enrich-event")
+        try {
+            myFixture.configureByText("custom_comp.jslt", """{"e": enri<caret>}""")
+            myFixture.completeBasic()
+            myFixture.checkResult("""{"e": enrich-event(<caret>)}""")
+        } finally {
+            settings.customFunctions = mutableListOf()
+        }
     }
 }

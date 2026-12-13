@@ -1,6 +1,7 @@
 package net.stefanfuchs.jslt.intellij.language
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
 
 class JsltAnnotatorAndQuickFixTest : BasePlatformTestCase() {
 
@@ -83,5 +84,54 @@ class JsltAnnotatorAndQuickFixTest : BasePlatformTestCase() {
         val fix = myFixture.findSingleIntention("Simplify to 'not(.items)'")
         myFixture.launchAction(fix)
         myFixture.checkResult("""{"empty": not(.items)}""")
+    }
+
+    fun testVariableShadowingWarning() {
+        myFixture.configureByText(
+            "shadow.jslt",
+            """
+            let x = 1
+            def f()
+              let <weak_warning descr="Variable 'x' shadows an outer declaration">x</weak_warning> = 2
+              ${'$'}x
+
+            {"a": ${'$'}x, "b": f()}
+            """.trimIndent()
+        )
+        myFixture.checkHighlighting(true, false, true)
+    }
+
+    fun testCreateLetAndDefQuickFixes() {
+        myFixture.configureByText(
+            "create_fixes.jslt",
+            """{"v": <warning descr="Unknown variable"><caret>${'$'}missingVar</warning>}"""
+        )
+        myFixture.checkHighlighting(true, false, false)
+        val fix = myFixture.findSingleIntention("Create 'let missingVar' declaration")
+        myFixture.launchAction(fix)
+        assertTrue(myFixture.file.text.contains("let missingVar = null"))
+
+        myFixture.configureByText(
+            "create_func.jslt",
+            """{"v": <warning descr="Undefined function"><caret>missingFunc</warning>(.a, .b)}"""
+        )
+        myFixture.checkHighlighting(true, false, false)
+        val funcFix = myFixture.findSingleIntention("Create function 'def missingFunc(...)'")
+        myFixture.launchAction(funcFix)
+        assertTrue(myFixture.file.text.contains("def missingFunc(arg1, arg2)"))
+    }
+
+    fun testCustomFunctionFromSettingsHasNoWarning() {
+        val settings = JsltExecutionSettings.getInstance(project)
+        settings.customFunctions = mutableListOf("my-java-fn")
+        try {
+            myFixture.configureByText(
+                "custom_fn.jslt",
+                """{"v": my-java-fn(.a)}"""
+            )
+            myFixture.checkHighlighting(true, false, false)
+        } finally {
+            settings.customFunctions = mutableListOf()
+        }
     }
 }
