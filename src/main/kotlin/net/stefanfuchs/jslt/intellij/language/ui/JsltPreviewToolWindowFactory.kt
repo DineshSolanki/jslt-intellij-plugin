@@ -151,7 +151,9 @@ class JsltPreviewPanel(
             object : DocumentListener {
                 override fun documentChanged(event: DocumentEvent) {
                     val activeFile = currentJsltFile ?: return
-                    if (event.document == externalVarsEditor.document) {
+                    if (event.document == jsonInputEditor.document) {
+                        settings.setInlineInputJson(activeFile.path, jsonInputEditor.text)
+                    } else if (event.document == externalVarsEditor.document) {
                         settings.setExternalVarsJson(activeFile.path, externalVarsEditor.text)
                     } else if (event.document == expectedOutputEditor.document) {
                         settings.setExpectedJson(activeFile.path, expectedOutputEditor.text)
@@ -240,6 +242,10 @@ class JsltPreviewPanel(
             vf?.let { loadJsonFile(it) }
         } else {
             jsonPathField.text = ""
+            val inlineJson = settings.getInlineInputJson(jsltFile.path)
+            if (inlineJson.isNotBlank()) {
+                jsonInputEditor.text = inlineJson
+            }
         }
         externalVarsEditor.text = settings.getExternalVarsJson(jsltFile.path)
         expectedOutputEditor.text = settings.getExpectedJson(jsltFile.path)

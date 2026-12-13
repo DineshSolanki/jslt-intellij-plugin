@@ -121,6 +121,119 @@ object JsltRunner {
         }
     }
 
+    data class JsonFieldSuggestion(
+        val name: String,
+        val typeText: String,
+        val samplePreview: String?
+    )
+
+    /**
+     * Resolves sample input JSON for a JSLT file (paired file -> inline Preview JSON -> sibling .json)
+     * and returns field suggestions with type and sample value previews at [pathSegments].
+     */
+    fun getJsonSuggestions(
+        project: Project,
+        jsltFile: VirtualFile,
+        pathSegments: List<String>
+    ): List<JsonFieldSuggestion> {
+        val settings = JsltExecutionSettings.getInstance(project)
+        val root = resolveSampleJsonRoot(settings, jsltFile) ?: return emptyList()
+        return extractSuggestionsAtPath(root, pathSegments)
+    }
+
+    /**
+     * Returns field suggestions from the paired External Vars JSON for `$varName.<field>` completion.
+     */
+    fun getExternalVarSuggestions(
+        project: Project,
+        jsltFile: VirtualFile,
+        varName: String,
+        pathSegments: List<String>
+    ): List<JsonFieldSuggestion> {
+        return try {
+            val extJson = JsltExecutionSettings.getInstance(project).getExternalVarsJson(jsltFile.path)
+            if (extJson.isBlank() || extJson.trim() == "{}") return emptyList()
+            val root = objectMapper.readTree(extJson) ?: return emptyList()
+            extractSuggestionsAtPath(root, listOf(varName) + pathSegments)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private fun resolveSampleJsonRoot(settings: JsltExecutionSettings, jsltFile: VirtualFile): JsonNode? {
+        val pairedPath = settings.getPairedJsonPath(jsltFile.path)
+        if (!pairedPath.isNullOrBlank()) {
+            val vf = LocalFileSystem.getInstance().findFileByPath(pairedPath)
+                ?: TempFileSystem.getInstance().findFileByPath(pairedPath)
+            if (vf != null) {
+                parseJsonVirtualFile(vf)?.let { return it }
+            }
+        }
+        val inlineJson = settings.getInlineInputJson(jsltFile.path)
+        if (inlineJson.isNotBlank()) {
+            try {
+                objectMapper.readTree(inlineJson)?.let { return it }
+            } catch (_: Exception) {
+            }
+        }
+        // Fallback: first .json file in the same directory as the .jslt file
+        val siblingJson = jsltFile.parent?.children
+            ?.firstOrNull { !it.isDirectory && it.extension.equals("json", ignoreCase = true) }
+        if (siblingJson != null) {
+            return parseJsonVirtualFile(siblingJson)
+        }
+        return null
+    }
+
+    private fun parseJsonVirtualFile(vf: VirtualFile): JsonNode? {
+        return try {
+            val cachedDoc = FileDocumentManager.getInstance().getCachedDocument(vf)
+            if (cachedDoc != null) {
+                objectMapper.readTree(cachedDoc.text)
+            } else {
+                vf.inputStream.use { objectMapper.readTree(it) }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun extractSuggestionsAtPath(root: JsonNode, pathSegments: List<String>): List<JsonFieldSuggestion> {
+        var current: JsonNode? = root
+        for (segment in pathSegments) {
+            current = when {
+                current == null -> null
+                current.isArray && current.size() > 0 -> current.get(0)?.get(segment)
+                current.isObject -> current.get(segment)
+                else -> null
+            }
+        }
+        if (current != null && current.isArray && current.size() > 0) {
+            current = current.get(0)
+        }
+        if (current == null || !current.isObject) return emptyList()
+
+        return current.propertyNames().map { key ->
+            val child = current.get(key)
+            val typeText = when {
+                child == null || child.isNull -> "null"
+                child.isString -> "string"
+                child.isNumber -> "number"
+                child.isBoolean -> "boolean"
+                child.isArray -> "array[${child.size()}]"
+                child.isObject -> "object"
+                else -> "json"
+            }
+            val preview = when {
+                child == null || child.isNull -> "null"
+                child.isString -> "\"${child.asString().take(24)}\""
+                child.isNumber || child.isBoolean -> child.toString()
+                else -> null
+            }
+            JsonFieldSuggestion(key, typeText, preview)
+        }.toList()
+    }
+
     /**
      * Reads the paired JSON file (if any) and returns field names at the given dot-separated path.
      */
@@ -132,32 +245,7 @@ object JsltRunner {
     }
 
     fun getJsonKeysAtPath(vf: VirtualFile, pathSegments: List<String>): List<String> {
-        return try {
-            val cachedDoc = FileDocumentManager.getInstance().getCachedDocument(vf)
-            val root = if (cachedDoc != null) {
-                objectMapper.readTree(cachedDoc.text)
-            } else {
-                vf.inputStream.use { objectMapper.readTree(it) }
-            } ?: return emptyList()
-            var current: JsonNode? = root
-            for (segment in pathSegments) {
-                current = when {
-                    current == null -> null
-                    current.isArray && current.size() > 0 -> current.get(0)?.get(segment)
-                    current.isObject -> current.get(segment)
-                    else -> null
-                }
-            }
-            if (current != null && current.isArray && current.size() > 0) {
-                current = current.get(0)
-            }
-            if (current != null && current.isObject) {
-                current.propertyNames().toList()
-            } else {
-                emptyList()
-            }
-        } catch (_: Exception) {
-            emptyList()
-        }
+        val root = parseJsonVirtualFile(vf) ?: return emptyList()
+        return extractSuggestionsAtPath(root, pathSegments).map { it.name }
     }
 }

@@ -40,7 +40,7 @@ class JsltCompletionContributor : CompletionContributor() {
                         return
                     }
 
-                    // 1. JSON path completion after '.' (e.g. .user.name)
+                    // 1. JSON path & external variable field completion after '.'
                     if (isDotContext(position)) {
                         addJsonPathCompletions(parameters, position, resultSet)
                         return
@@ -125,31 +125,107 @@ class JsltCompletionContributor : CompletionContributor() {
         resultSet: CompletionResultSet
     ) {
         val originalFile = parameters.originalFile.virtualFile ?: return
-        val pairedJsonPath = JsltExecutionSettings.getInstance(originalFile.let { parameters.originalFile.project })
-            .getPairedJsonPath(originalFile.path) ?: return
+        val project = parameters.originalFile.project
 
-        val pathSegments = extractDotPathBefore(position)
-        val keys = JsltRunner.getJsonKeysAtPath(pairedJsonPath, pathSegments)
-        keys.forEach { key ->
-            resultSet.addElement(
-                LookupElementBuilder
-                    .create(key)
-                    .withIcon(AllIcons.Nodes.Property)
-                    .withTypeText("json field", true)
-            )
+        val chainable = PsiTreeUtil.getParentOfType(position, JsltChainable::class.java)
+        val localSegments = extractChainablePath(chainable, dropLast = true)
+
+        // Check if chainable starts with `$var` (either external variable or `let` alias)
+        val varUsage = chainable?.variableUsage
+        if (varUsage != null) {
+            val varName = varUsage.name ?: return
+            val resolved = varUsage.reference.resolve()
+            if (resolved == null) {
+                val extSuggestions = JsltRunner.getExternalVarSuggestions(project, originalFile, varName, localSegments)
+                addSuggestionElements(extSuggestions, resultSet)
+                return
+            } else if (resolved is JsltLetVariableDecl) {
+                val letAssign = resolved.parent as? JsltLetAssignment
+                val letChain = PsiTreeUtil.findChildOfType(letAssign?.expr, JsltChainable::class.java, false)
+                if (letChain != null && letAssign?.expr?.text?.trim() == letChain.text.trim()) {
+                    val baseSegments = extractChainablePath(letChain, dropLast = false)
+                    val suggestions = JsltRunner.getJsonSuggestions(project, originalFile, baseSegments + localSegments)
+                    addSuggestionElements(suggestions, resultSet)
+                    return
+                }
+            }
+        }
+
+        // Prepend enclosing `for (...)` and pipe `|` context paths
+        val contextPrefix = extractEnclosingContextPath(position)
+        val suggestions = JsltRunner.getJsonSuggestions(project, originalFile, contextPrefix + localSegments)
+        addSuggestionElements(suggestions, resultSet)
+    }
+
+    private fun addSuggestionElements(
+        suggestions: List<JsltRunner.JsonFieldSuggestion>,
+        resultSet: CompletionResultSet
+    ) {
+        suggestions.forEach { field ->
+            var builder = LookupElementBuilder
+                .create(field.name)
+                .withIcon(AllIcons.Nodes.Property)
+                .withTypeText(field.typeText, true)
+            if (field.samplePreview != null) {
+                builder = builder.withTailText("  ${field.samplePreview}", true)
+            }
+            resultSet.addElement(builder)
         }
     }
 
-    private fun extractDotPathBefore(position: PsiElement): List<String> {
-        val chainable = PsiTreeUtil.getParentOfType(position, JsltChainable::class.java) ?: return emptyList()
-        val segments = mutableListOf<String>()
-        // Collect root key if chainable starts with .ident
+    private fun extractEnclosingContextPath(position: PsiElement): List<String> {
+        val prefixSegments = mutableListOf<String>()
+        var current: PsiElement? = position.parent
+        while (current != null) {
+            when (current) {
+                is JsltArrayFor -> {
+                    val body = current.arrayForBody
+                    if (body != null && PsiTreeUtil.isAncestor(body, position, false)) {
+                        val loopExpr = current.parenthesisExpr?.expr
+                        val loopChain = PsiTreeUtil.findChildOfType(loopExpr, JsltChainable::class.java, false)
+                        if (loopChain != null && loopExpr?.text?.trim() == loopChain.text.trim()) {
+                            prefixSegments.addAll(0, extractChainablePath(loopChain, dropLast = false))
+                        }
+                    }
+                }
+                is JsltObjectComprehensionBody -> {
+                    val body = current.objectComprehensionForBody
+                    if (body != null && PsiTreeUtil.isAncestor(body, position, false)) {
+                        val loopExpr = current.parenthesisExpr?.expr
+                        val loopChain = PsiTreeUtil.findChildOfType(loopExpr, JsltChainable::class.java, false)
+                        if (loopChain != null && loopExpr?.text?.trim() == loopChain.text.trim()) {
+                            prefixSegments.addAll(0, extractChainablePath(loopChain, dropLast = false))
+                        }
+                    }
+                }
+                is JsltExpr -> {
+                    val pipes = current.pipeOperatorList
+                    val operands = current.orExprList
+                    if (pipes.isNotEmpty() && operands.size > 1) {
+                        for (i in pipes.indices) {
+                            if (pipes[i].textRange.endOffset <= position.textRange.startOffset) {
+                                val leftOperand = operands[i]
+                                val leftChain = PsiTreeUtil.findChildOfType(leftOperand, JsltChainable::class.java, false)
+                                if (leftChain != null && leftOperand.text.trim() == leftChain.text.trim()) {
+                                    prefixSegments.addAll(0, extractChainablePath(leftChain, dropLast = false))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            current = current.parent
+        }
+        return prefixSegments
+    }
+
+    private fun extractChainablePath(chainable: JsltChainable?, dropLast: Boolean): List<String> {
+        if (chainable == null) return emptyList()
         val text = chainable.text
-        val rawParts = text.split(".")
-            .drop(1) // before first dot
-        // Drop the incomplete segment currently being typed
-        val completedParts = if (rawParts.isNotEmpty()) rawParts.dropLast(1) else emptyList()
-        for (part in completedParts) {
+        val rawParts = text.split(".").drop(1)
+        val parts = if (dropLast && rawParts.isNotEmpty()) rawParts.dropLast(1) else rawParts
+        val segments = mutableListOf<String>()
+        for (part in parts) {
             val clean = part.substringBefore("[").trim().removeSurrounding("\"")
             if (clean.isNotEmpty() && !clean.contains("IntellijIdeaRulezzz")) {
                 segments.add(clean)
@@ -195,7 +271,6 @@ class JsltCompletionContributor : CompletionContributor() {
             val document = editor.document
             val tailOffset = insertionContext.tailOffset
             val chars = document.charsSequence
-            // Avoid duplicating parentheses if already present
             if (tailOffset < chars.length && chars[tailOffset] == '(') {
                 editor.caretModel.moveToOffset(tailOffset + 1)
                 return@InsertHandler

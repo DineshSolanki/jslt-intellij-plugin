@@ -116,4 +116,46 @@ class JsltCompletionAndDocsTest : BasePlatformTestCase() {
             settings.customFunctions = mutableListOf()
         }
     }
+
+    fun testInlineJsonAndForPipeContextCompletion() {
+        val jsltFile = myFixture.configureByText(
+            "for_comp.jslt",
+            """{"skus": [for (.orders) .sk<caret>]}"""
+        )
+        val settings = JsltExecutionSettings.getInstance(project)
+        settings.setInlineInputJson(
+            jsltFile.virtualFile.path,
+            """{"customer": {"email": "ada@example.com"}, "orders": [{"skuCode": "SKU-1"}]}"""
+        )
+        try {
+            myFixture.completeBasic()
+            myFixture.checkResult("""{"skus": [for (.orders) .skuCode<caret>]}""")
+
+            myFixture.configureByText("pipe_comp.jslt", """.customer | {"mail": .em<caret>}""")
+            settings.setInlineInputJson(
+                myFixture.file.virtualFile.path,
+                """{"customer": {"email": "ada@example.com"}}"""
+            )
+            myFixture.completeBasic()
+            myFixture.checkResult(""".customer | {"mail": .email<caret>}""")
+        } finally {
+            settings.setInlineInputJson(jsltFile.virtualFile.path, "")
+            settings.setInlineInputJson(myFixture.file.virtualFile.path, "")
+        }
+    }
+
+    fun testExternalVariableFieldCompletion() {
+        val jsltFile = myFixture.configureByText(
+            "ext_comp.jslt",
+            """{"t": ${'$'}headers.ten<caret>}"""
+        )
+        val settings = JsltExecutionSettings.getInstance(project)
+        settings.setExternalVarsJson(jsltFile.virtualFile.path, """{"headers": {"tenantId": "acme"}}""")
+        try {
+            myFixture.completeBasic()
+            myFixture.checkResult("""{"t": ${'$'}headers.tenantId<caret>}""")
+        } finally {
+            settings.setExternalVarsJson(jsltFile.virtualFile.path, "{}")
+        }
+    }
 }

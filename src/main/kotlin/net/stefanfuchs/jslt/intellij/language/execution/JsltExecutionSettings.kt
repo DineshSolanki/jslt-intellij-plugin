@@ -18,6 +18,7 @@ class JsltExecutionSettings : PersistentStateComponent<JsltExecutionSettings.Sta
 
     data class State(
         var pairedJsonByJslt: MutableMap<String, String> = mutableMapOf(),
+        var inlineInputJsonByJslt: MutableMap<String, String> = mutableMapOf(),
         var externalVarsJsonByJslt: MutableMap<String, String> = mutableMapOf(),
         var expectedJsonByJslt: MutableMap<String, String> = mutableMapOf(),
         var autoRunPreview: Boolean = true,
@@ -43,6 +44,17 @@ class JsltExecutionSettings : PersistentStateComponent<JsltExecutionSettings.Sta
             myState.pairedJsonByJslt.remove(jsltPath)
         } else {
             myState.pairedJsonByJslt[jsltPath] = jsonPath
+        }
+    }
+
+    fun getInlineInputJson(jsltPath: String): String =
+        myState.inlineInputJsonByJslt[jsltPath] ?: ""
+
+    fun setInlineInputJson(jsltPath: String, json: String) {
+        if (json.isBlank() || json.trim() == "{}") {
+            myState.inlineInputJsonByJslt.remove(jsltPath)
+        } else {
+            myState.inlineInputJsonByJslt[jsltPath] = json
         }
     }
 
