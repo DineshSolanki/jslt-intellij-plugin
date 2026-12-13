@@ -6,6 +6,7 @@ import com.intellij.diff.requests.SimpleDiffRequest
 import com.intellij.icons.AllIcons
 import com.intellij.json.JsonFileType
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.actionSystem.*
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.event.DocumentEvent
@@ -16,36 +17,38 @@ import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
 import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.SimpleToolWindowPanel
 import com.intellij.openapi.ui.TextBrowseFolderListener
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
+import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.vfs.ex.temp.TempFileSystem
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.ui.JBColor
 import com.intellij.ui.LanguageTextField
-import com.intellij.ui.components.JBCheckBox
+import com.intellij.ui.OnePixelSplitter
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTabbedPane
 import com.intellij.ui.content.ContentFactory
 import com.intellij.util.Alarm
+import com.intellij.util.ui.JBUI
 import net.stefanfuchs.jslt.intellij.language.JsltFileType
 import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
 import net.stefanfuchs.jslt.intellij.language.execution.JsltRunner
 import java.awt.BorderLayout
-import java.awt.FlowLayout
 import java.awt.datatransfer.StringSelection
 import java.nio.charset.StandardCharsets
-import javax.swing.JButton
 import javax.swing.JPanel
-import javax.swing.JSplitPane
 
 /**
- * Dockable Tool Window providing a live split-view JSLT transformation preview,
- * external runtime variables editor, expected output diffing, and JUnit test export.
+ * Dockable Tool Window built with native IntelliJ New UI components:
+ * SimpleToolWindowPanel, ActionToolbar, OnePixelSplitter, and JBTabbedPane.
  */
 class JsltPreviewToolWindowFactory : ToolWindowFactory, DumbAware {
 
@@ -59,22 +62,15 @@ class JsltPreviewToolWindowFactory : ToolWindowFactory, DumbAware {
 class JsltPreviewPanel(
     private val project: Project,
     parentDisposable: Disposable
-) : JPanel(BorderLayout(0, 6)), Disposable {
+) : SimpleToolWindowPanel(true, true), Disposable {
 
     private val settings = JsltExecutionSettings.getInstance(project)
     private val alarm = Alarm(Alarm.ThreadToUse.SWING_THREAD, this)
 
     private val jsonPathField = TextFieldWithBrowseButton()
-    private val autoRunCheckBox = JBCheckBox("Auto-run", settings.autoRunPreview)
-    private val experimentalCheckBox = JBCheckBox("Experimental", settings.enableExperimentalModule)
-    private val runButton = JButton("Run", AllIcons.Actions.Execute)
-    private val diffButton = JButton("Diff", AllIcons.Actions.Diff).apply {
-        toolTipText = "Compare Actual Output with Expected Output tab"
+    private val statusLabel = JBLabel("Open a .jslt file to preview", AllIcons.General.Information, JBLabel.LEFT).apply {
+        border = JBUI.Borders.empty(4, 8)
     }
-    private val copyTestButton = JButton("Copy JUnit", AllIcons.Actions.Copy).apply {
-        toolTipText = "Copy JUnit 5 test case to clipboard"
-    }
-    private val statusLabel = JBLabel("Open a .jslt file to preview")
 
     private val jsonInputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "{}", false)
     private val externalVarsEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "{}", false)
@@ -86,7 +82,7 @@ class JsltPreviewPanel(
     private var currentJsltFile: VirtualFile? = null
 
     init {
-        com.intellij.openapi.util.Disposer.register(parentDisposable, this)
+        Disposer.register(parentDisposable, this)
 
         val jsonDescriptor = FileChooserDescriptorFactory.createSingleFileDescriptor(JsonFileType.INSTANCE)
             .withTitle("Select Sample JSON Input")
@@ -102,50 +98,40 @@ class JsltPreviewPanel(
             }
         })
 
-        autoRunCheckBox.addActionListener {
-            settings.autoRunPreview = autoRunCheckBox.isSelected
-            if (autoRunCheckBox.isSelected) scheduleRun()
-        }
-
-        experimentalCheckBox.addActionListener {
-            settings.enableExperimentalModule = experimentalCheckBox.isSelected
-            scheduleRun()
-        }
-
-        runButton.addActionListener { runNow() }
-        diffButton.addActionListener { showDiff() }
-        copyTestButton.addActionListener { copyJUnitTest() }
-
-        val topBar = JPanel(BorderLayout(6, 4))
-        val controlsRow = JPanel(FlowLayout(FlowLayout.LEFT, 4, 2)).apply {
-            add(runButton)
-            add(autoRunCheckBox)
-            add(experimentalCheckBox)
-            add(diffButton)
-            add(copyTestButton)
-        }
-        topBar.add(JBLabel("JSON: "), BorderLayout.WEST)
-        topBar.add(jsonPathField, BorderLayout.CENTER)
-        topBar.add(controlsRow, BorderLayout.EAST)
+        // Native IntelliJ ActionToolbar
+        toolbar = createToolbarPanel()
 
         val inputTabs = JBTabbedPane().apply {
-            addTab("JSON Input", JBScrollPane(jsonInputEditor))
-            addTab("External Vars", JBScrollPane(externalVarsEditor))
-            addTab("Expected Output", JBScrollPane(expectedOutputEditor))
+            tabComponentInsets = JBUI.emptyInsets()
+            addTab("JSON Input", JBScrollPane(jsonInputEditor).apply { border = JBUI.Borders.empty() })
+            addTab("External Vars", JBScrollPane(externalVarsEditor).apply { border = JBUI.Borders.empty() })
+            addTab("Expected Output", JBScrollPane(expectedOutputEditor).apply { border = JBUI.Borders.empty() })
         }
 
-        val outputPanel = JPanel(BorderLayout(0, 4)).apply {
-            add(JBLabel("JSON Output:"), BorderLayout.NORTH)
-            add(JBScrollPane(jsonOutputEditor), BorderLayout.CENTER)
+        val outputHeader = JBLabel("Output JSON").apply {
+            border = JBUI.Borders.empty(4, 8)
+            foreground = JBColor.namedColor("Label.infoForeground", JBColor.GRAY)
+        }
+        val outputPanel = JPanel(BorderLayout()).apply {
+            add(outputHeader, BorderLayout.NORTH)
+            add(JBScrollPane(jsonOutputEditor).apply { border = JBUI.Borders.empty() }, BorderLayout.CENTER)
         }
 
-        val splitPane = JSplitPane(JSplitPane.VERTICAL_SPLIT, inputTabs, outputPanel).apply {
-            resizeWeight = 0.48
+        val splitter = OnePixelSplitter(true, "jslt.preview.splitter", 0.48f).apply {
+            firstComponent = inputTabs
+            secondComponent = outputPanel
         }
 
-        add(topBar, BorderLayout.NORTH)
-        add(splitPane, BorderLayout.CENTER)
-        add(statusLabel, BorderLayout.SOUTH)
+        val statusBar = JPanel(BorderLayout()).apply {
+            border = JBUI.Borders.customLineTop(JBColor.border())
+            add(statusLabel, BorderLayout.CENTER)
+        }
+
+        val centerPanel = JPanel(BorderLayout()).apply {
+            add(splitter, BorderLayout.CENTER)
+            add(statusBar, BorderLayout.SOUTH)
+        }
+        setContent(centerPanel)
 
         // Listen for active editor changes
         project.messageBus.connect(this).subscribe(
@@ -189,18 +175,74 @@ class JsltPreviewPanel(
             ?.let { onJsltFileSelected(it) }
     }
 
+    private fun createToolbarPanel(): JPanel {
+        val actionGroup = DefaultActionGroup().apply {
+            add(object : AnAction("Run Transformation", "Execute JSLT now", AllIcons.Actions.Execute), DumbAware {
+                override fun getActionUpdateThread() = ActionUpdateThread.BGT
+                override fun actionPerformed(e: AnActionEvent) = runNow()
+            })
+            add(object : ToggleAction("Auto-Run", "Automatically run on edit", AllIcons.Actions.Restart), DumbAware {
+                override fun getActionUpdateThread() = ActionUpdateThread.BGT
+                override fun isSelected(e: AnActionEvent) = settings.autoRunPreview
+                override fun setSelected(e: AnActionEvent, state: Boolean) {
+                    settings.autoRunPreview = state
+                    if (state) scheduleRun()
+                }
+            })
+            add(object : ToggleAction("Experimental (group-by)", "Enable JSLT ExperimentalModule", AllIcons.Nodes.Function), DumbAware {
+                override fun getActionUpdateThread() = ActionUpdateThread.BGT
+                override fun isSelected(e: AnActionEvent) = settings.enableExperimentalModule
+                override fun setSelected(e: AnActionEvent, state: Boolean) {
+                    settings.enableExperimentalModule = state
+                    scheduleRun()
+                }
+            })
+            addSeparator()
+            add(object : AnAction("Diff with Expected", "Compare actual output with Expected Output tab", AllIcons.Actions.Diff), DumbAware {
+                override fun getActionUpdateThread() = ActionUpdateThread.BGT
+                override fun actionPerformed(e: AnActionEvent) = showDiff()
+            })
+            add(object : AnAction("Copy JUnit 5 Test", "Copy a JUnit 5 test case to clipboard", AllIcons.Actions.Copy), DumbAware {
+                override fun getActionUpdateThread() = ActionUpdateThread.BGT
+                override fun actionPerformed(e: AnActionEvent) = copyJUnitTest()
+            })
+            addSeparator()
+            add(object : AnAction("JSLT Settings", "Configure external variables and custom functions", AllIcons.General.Settings), DumbAware {
+                override fun getActionUpdateThread() = ActionUpdateThread.BGT
+                override fun actionPerformed(e: AnActionEvent) {
+                    ShowSettingsUtil.getInstance().showSettingsDialog(project, JsltConfigurable::class.java)
+                }
+            })
+        }
+
+        val actionToolbar = ActionManager.getInstance().createActionToolbar("JsltPreviewToolbar", actionGroup, true)
+        actionToolbar.targetComponent = this
+
+        val filePickerPanel = JPanel(BorderLayout(JBUI.scale(6), 0)).apply {
+            border = JBUI.Borders.empty(2, 6, 4, 6)
+            add(JBLabel("Input JSON:"), BorderLayout.WEST)
+            add(jsonPathField, BorderLayout.CENTER)
+        }
+
+        return JPanel(BorderLayout()).apply {
+            add(actionToolbar.component, BorderLayout.NORTH)
+            add(filePickerPanel, BorderLayout.SOUTH)
+        }
+    }
+
     fun onJsltFileSelected(jsltFile: VirtualFile) {
         currentJsltFile = jsltFile
         val pairedPath = settings.getPairedJsonPath(jsltFile.path)
         if (!pairedPath.isNullOrBlank()) {
             jsonPathField.text = pairedPath
-            LocalFileSystem.getInstance().findFileByPath(pairedPath)?.let { loadJsonFile(it) }
+            val vf = LocalFileSystem.getInstance().findFileByPath(pairedPath)
+                ?: TempFileSystem.getInstance().findFileByPath(pairedPath)
+            vf?.let { loadJsonFile(it) }
         } else {
             jsonPathField.text = ""
         }
         externalVarsEditor.text = settings.getExternalVarsJson(jsltFile.path)
         expectedOutputEditor.text = settings.getExpectedJson(jsltFile.path)
-        experimentalCheckBox.isSelected = settings.enableExperimentalModule
         if (settings.autoRunPreview) {
             scheduleRun()
         }
@@ -226,7 +268,7 @@ class JsltPreviewPanel(
         val jsltText = jsltDoc?.text ?: String(jsltFile.contentsToByteArray(), StandardCharsets.UTF_8)
         val jsonText = jsonInputEditor.text
         val extVarsText = externalVarsEditor.text
-        val enableExp = experimentalCheckBox.isSelected
+        val enableExp = settings.enableExperimentalModule
 
         ApplicationManager.getApplication().executeOnPooledThread {
             val result = JsltRunner.execute(
@@ -242,11 +284,13 @@ class JsltPreviewPanel(
                 when (result) {
                     is JsltRunner.ExecutionResult.Success -> {
                         jsonOutputEditor.text = result.formattedJson
-                        statusLabel.foreground = JBColor.foreground()
+                        statusLabel.icon = AllIcons.General.InspectionsOK
+                        statusLabel.foreground = JBColor.namedColor("Label.foreground", JBColor.foreground())
                         statusLabel.text = "${jsltFile.name} — OK (${result.elapsedMs} ms)"
                     }
                     is JsltRunner.ExecutionResult.Failure -> {
-                        statusLabel.foreground = JBColor.RED
+                        statusLabel.icon = AllIcons.General.Error
+                        statusLabel.foreground = JBColor.namedColor("Label.errorForeground", JBColor.RED)
                         statusLabel.text = "${result.errorType}: ${result.message}"
                     }
                 }
@@ -298,7 +342,8 @@ class JsltPreviewPanel(
         """.trimIndent()
 
         CopyPasteManager.getInstance().setContents(StringSelection(snippet))
-        statusLabel.foreground = JBColor.foreground()
+        statusLabel.icon = AllIcons.General.InspectionsOK
+        statusLabel.foreground = JBColor.namedColor("Label.foreground", JBColor.foreground())
         statusLabel.text = "Copied JUnit test case to clipboard"
     }
 

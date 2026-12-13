@@ -127,6 +127,13 @@
     </extensions>
 
     <actions>
+        <action id="JsltCreateFileAction"
+                class="net.stefanfuchs.jslt.intellij.language.actions.CreateJsltFileAction"
+                text="JSLT File"
+                description="Create a new JSLT transformation file">
+            <add-to-group group-id="NewGroup" anchor="before" relative-to-action="NewFile"/>
+        </action>
+
         <action id="JsltExecuteAction"
                 class="net.stefanfuchs.jslt.intellij.language.actions.JsltExecuteAction"
                 text="Execute JSLT Transformation"

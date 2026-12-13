@@ -1,18 +1,33 @@
 package net.stefanfuchs.jslt.intellij.language.ui
 
+import com.intellij.icons.AllIcons
 import com.intellij.json.JsonFileType
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.JBColor
 import com.intellij.ui.LanguageTextField
+import com.intellij.ui.OnePixelSplitter
+import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
+import com.intellij.ui.dsl.builder.Align
+import com.intellij.ui.dsl.builder.panel
+import com.intellij.util.ui.JBDimension
+import com.intellij.util.ui.JBUI
 import net.stefanfuchs.jslt.intellij.language.JsltLanguage
+import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
 import net.stefanfuchs.jslt.intellij.language.execution.JsltRunner
 import java.awt.BorderLayout
 import java.awt.Dimension
-import javax.swing.*
+import java.awt.event.ActionEvent
+import javax.swing.AbstractAction
+import javax.swing.Action
+import javax.swing.JComponent
+import javax.swing.JPanel
 
+/**
+ * Modal JSLT transformation executor using native OnePixelSplitter and JBUI styling.
+ */
 class JsltExecutionDialog(
     private val project: Project,
     private val jsltContent: String = "",
@@ -20,81 +35,89 @@ class JsltExecutionDialog(
     private val jsltFile: VirtualFile? = null
 ) : DialogWrapper(project) {
 
-    private val jsltEditor: LanguageTextField
-    private val jsonInputEditor: LanguageTextField
-    private val jsonOutputEditor: LanguageTextField
-    private val executeButton: JButton
-    private val statusLabel: JLabel
+    private val jsltEditor = LanguageTextField(JsltLanguage, project, jsltContent, false)
+    private val jsonInputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, jsonContent, false)
+    private val jsonOutputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "", false).apply {
+        isViewer = true
+    }
+    private val statusLabel = JBLabel("Ready", AllIcons.General.Information, JBLabel.LEFT).apply {
+        border = JBUI.Borders.empty(6, 4, 0, 4)
+    }
 
     init {
         title = "JSLT Transformation Executor"
-
-        jsltEditor = LanguageTextField(JsltLanguage, project, jsltContent, false)
-        jsonInputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, jsonContent, false)
-        jsonOutputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "", false).apply {
-            isViewer = true
-        }
-
-        executeButton = JButton("Execute Transformation")
-        executeButton.addActionListener { executeTransformation() }
-
-        statusLabel = JLabel("Ready")
-
+        setOKButtonText("Close")
         init()
     }
 
     override fun createCenterPanel(): JComponent {
-        val mainPanel = JPanel(BorderLayout(0, 6))
-        mainPanel.preferredSize = Dimension(950, 620)
+        val jsltPanel = labeledEditorPanel("JSLT Transformation", jsltEditor)
+        val jsonInputPanel = labeledEditorPanel("JSON Input", jsonInputEditor)
+        val outputPanel = labeledEditorPanel("JSON Output", jsonOutputEditor)
 
-        val splitPane = JSplitPane(JSplitPane.HORIZONTAL_SPLIT).apply {
-            resizeWeight = 0.5
+        val inputSplitter = OnePixelSplitter(true, "jslt.dialog.input.splitter", 0.5f).apply {
+            firstComponent = jsltPanel
+            secondComponent = jsonInputPanel
         }
 
-        val leftPanel = JPanel(BorderLayout(0, 4))
-        val inputSplitPane = JSplitPane(JSplitPane.VERTICAL_SPLIT).apply {
-            resizeWeight = 0.5
+        val mainSplitter = OnePixelSplitter(false, "jslt.dialog.main.splitter", 0.5f).apply {
+            firstComponent = inputSplitter
+            secondComponent = outputPanel
         }
 
-        val jsltPanel = JPanel(BorderLayout(0, 4))
-        jsltPanel.add(JLabel("JSLT Transformation:"), BorderLayout.NORTH)
-        jsltEditor.preferredSize = Dimension(420, 260)
-        jsltPanel.add(JBScrollPane(jsltEditor), BorderLayout.CENTER)
-
-        val jsonInputPanel = JPanel(BorderLayout(0, 4))
-        jsonInputPanel.add(JLabel("JSON Input:"), BorderLayout.NORTH)
-        jsonInputEditor.preferredSize = Dimension(420, 260)
-        jsonInputPanel.add(JBScrollPane(jsonInputEditor), BorderLayout.CENTER)
-
-        inputSplitPane.topComponent = jsltPanel
-        inputSplitPane.bottomComponent = jsonInputPanel
-
-        leftPanel.add(inputSplitPane, BorderLayout.CENTER)
-        leftPanel.add(executeButton, BorderLayout.SOUTH)
-
-        val rightPanel = JPanel(BorderLayout(0, 4))
-        rightPanel.add(JLabel("JSON Output:"), BorderLayout.NORTH)
-        jsonOutputEditor.preferredSize = Dimension(420, 520)
-        rightPanel.add(JBScrollPane(jsonOutputEditor), BorderLayout.CENTER)
-
-        splitPane.leftComponent = leftPanel
-        splitPane.rightComponent = rightPanel
-
-        mainPanel.add(splitPane, BorderLayout.CENTER)
-        mainPanel.add(statusLabel, BorderLayout.SOUTH)
-
-        return mainPanel
+        return panel {
+            row {
+                cell(mainSplitter)
+                    .align(Align.FILL)
+            }.resizableRow()
+            row {
+                cell(statusLabel)
+                    .align(Align.FILL)
+            }
+        }.apply {
+            preferredSize = JBDimension(960, 620)
+        }
     }
 
+    private fun labeledEditorPanel(title: String, editor: LanguageTextField): JPanel {
+        val header = JBLabel(title).apply {
+            border = JBUI.Borders.empty(0, 4, 4, 4)
+            foreground = JBColor.namedColor("Label.infoForeground", JBColor.GRAY)
+        }
+        return JPanel(BorderLayout()).apply {
+            add(header, BorderLayout.NORTH)
+            add(JBScrollPane(editor).apply { border = JBUI.Borders.customLine(JBColor.border()) }, BorderLayout.CENTER)
+        }
+    }
+
+    override fun createLeftSideActions(): Array<Action> {
+        return arrayOf(object : AbstractAction("Execute", AllIcons.Actions.Execute) {
+            override fun actionPerformed(e: ActionEvent?) = executeTransformation()
+        })
+    }
+
+    override fun createActions(): Array<Action> = arrayOf(okAction)
+
     private fun executeTransformation() {
-        when (val result = JsltRunner.execute(jsltEditor.text, jsonInputEditor.text, jsltFile)) {
+        val settings = JsltExecutionSettings.getInstance(project)
+        val extVars = jsltFile?.let { settings.getExternalVarsJson(it.path) } ?: "{}"
+        when (val result = JsltRunner.execute(
+            jsltText = jsltEditor.text,
+            jsonText = jsonInputEditor.text,
+            jsltFile = jsltFile,
+            externalVarsJson = extVars,
+            enableExperimental = settings.enableExperimentalModule,
+            project = project
+        )) {
             is JsltRunner.ExecutionResult.Success -> {
                 jsonOutputEditor.text = result.formattedJson
-                statusLabel.foreground = JBColor.foreground()
+                statusLabel.icon = AllIcons.General.InspectionsOK
+                statusLabel.foreground = JBColor.namedColor("Label.foreground", JBColor.foreground())
                 statusLabel.text = "Transformation succeeded in ${result.elapsedMs} ms"
             }
             is JsltRunner.ExecutionResult.Failure -> {
-                statusLabel.foreground = JBColor.RED
+                statusLabel.icon = AllIcons.General.Error
+                statusLabel.foreground = JBColor.namedColor("Label.errorForeground", JBColor.RED)
                 statusLabel.text = "${result.errorType}: ${result.message}"
                 jsonOutputEditor.text = """
                     {
@@ -105,6 +128,4 @@ class JsltExecutionDialog(
             }
         }
     }
-
-    override fun createActions() = arrayOf(okAction)
 }

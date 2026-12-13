@@ -29,13 +29,24 @@ class JsltAnnotator : Annotator {
             is JsltFunctionCall -> annotateFunctionCall(element, holder)
             is JsltIfStatement -> annotateIfStatement(element, holder)
             is JsltComparativeExpr -> annotateComparativeExpr(element, holder)
+            is JsltAdditiveExpr -> annotateAdditiveExpr(element, holder)
         }
 
         // Check for BAD_CHARACTER tokens
         if (element.node.elementType == TokenType.BAD_CHARACTER) {
-            holder
-                .newAnnotation(HighlightSeverity.ERROR, "Unexpected character: '${element.text}'")
-                .create()
+            if (element.text == "\\") {
+                holder
+                    .newAnnotation(
+                        HighlightSeverity.ERROR,
+                        "Unescaped backslash in JSLT string (use '\\\\' for regex escapes like '\\\\d')"
+                    )
+                    .withFix(ReplaceWithExpressionQuickFix("Escape backslash ('\\\\')", element, "\\\\"))
+                    .create()
+            } else {
+                holder
+                    .newAnnotation(HighlightSeverity.ERROR, "Unexpected character: '${element.text}'")
+                    .create()
+            }
         }
     }
 
@@ -468,6 +479,38 @@ class JsltAnnotator : Annotator {
                 .withFix(ReplaceWithExpressionQuickFix("Simplify to 'not($argText)'", element, "not($argText)"))
                 .create()
         }
+    }
+
+    private fun annotateAdditiveExpr(element: JsltAdditiveExpr, holder: AnnotationHolder) {
+        val operators = element.additiveOperatorList
+        val operands = element.multiplicativeExprList
+        if (operators.isEmpty() || operands.size < 2) return
+
+        for (i in operators.indices) {
+            if (operators[i].text != "+") continue
+            val leftObj = com.intellij.psi.util.PsiTreeUtil.findChildOfType(operands[i], JsltObject::class.java, false)
+            val rightObj = com.intellij.psi.util.PsiTreeUtil.findChildOfType(operands.getOrNull(i + 1), JsltObject::class.java, false)
+            if (leftObj == null || rightObj == null) continue
+            if (leftObj.text.trim() != operands[i].text.trim() || rightObj.text.trim() != operands[i + 1].text.trim()) continue
+
+            val leftKeys = extractObjectKeys(leftObj)
+            val rightKeys = extractObjectKeys(rightObj)
+            val overlap = leftKeys.intersect(rightKeys)
+            if (overlap.isNotEmpty()) {
+                holder
+                    .newAnnotation(
+                        HighlightSeverity.WEAK_WARNING,
+                        "JSLT object '+' is left-biased: left key(s) ${overlap.joinToString(", ") { "'$it'" }} take precedence over right"
+                    )
+                    .range(operators[i].textRange)
+                    .create()
+            }
+        }
+    }
+
+    private fun extractObjectKeys(obj: JsltObject): Set<String> {
+        val pairs = obj.objectBody?.pairs ?: return emptySet()
+        return pairs.pairList.mapNotNull { it.exprList.firstOrNull()?.text?.trim()?.removeSurrounding("\"") }.toSet()
     }
 
 }

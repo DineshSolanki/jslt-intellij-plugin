@@ -134,4 +134,19 @@ class JsltAnnotatorAndQuickFixTest : BasePlatformTestCase() {
             settings.customFunctions = mutableListOf()
         }
     }
+
+    fun testLeftBiasedObjectMergeWarning() {
+        myFixture.configureByText(
+            "merge_warn.jslt",
+            """{"a": 1} <weak_warning descr="JSLT object '+' is left-biased: left key(s) 'a' take precedence over right">+</weak_warning> {"a": 2}"""
+        )
+        myFixture.checkHighlighting(true, false, true)
+    }
+
+    fun testGotchaDocsContainWarnings() {
+        val formatTimeDoc = JsltBuiltinFunctions.getSpec("format-time")?.description ?: ""
+        assertTrue(formatTimeDoc.contains("SECONDS"))
+        val fallbackDoc = JsltBuiltinFunctions.getSpec("fallback")?.description ?: ""
+        assertTrue(fallbackDoc.contains("0 and false"))
+    }
 }

@@ -9,6 +9,22 @@ Full-featured JetBrains IDE plugin for [Schibsted JSLT](https://github.com/schib
 
 ---
 
+## Screenshots
+
+### Live Preview Tool Window (External Vars, Expected Output Diff & Experimental `group-by`)
+![JSLT Preview Tool Window](docs/screenshots/preview-tool-window.png)
+
+### JSLT Transformation Executor Dialog
+![JSLT Execution Dialog](docs/screenshots/execution-dialog.png)
+
+### Project Settings (External Variables, Apache Camel Preset & Custom Functions)
+![JSLT Settings Page](docs/screenshots/settings-page.png)
+
+### Run Configuration Editor
+![JSLT Run Configuration](docs/screenshots/run-configuration.png)
+
+---
+
 ## Features
 
 ### Live Preview & Execution (JSLT 0.2.0)

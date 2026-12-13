@@ -1,69 +1,60 @@
 package net.stefanfuchs.jslt.intellij.language.ui
 
-import com.intellij.openapi.options.Configurable
+import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.project.Project
-import com.intellij.ui.components.JBCheckBox
+import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.components.JBTextField
-import com.intellij.util.ui.FormBuilder
+import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.dsl.builder.bindSelected
+import com.intellij.ui.dsl.builder.bindText
+import com.intellij.ui.dsl.builder.panel
 import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
-import java.awt.BorderLayout
-import javax.swing.JButton
-import javax.swing.JComponent
-import javax.swing.JPanel
 
 /**
  * Project-level Settings page (Settings -> Tools -> JSLT Language Support)
- * for configuring known external variables, custom Java functions, and experimental features.
+ * built with Kotlin UI DSL v2 for IntelliJ New UI consistency.
  */
-class JsltConfigurable(private val project: Project) : Configurable {
+class JsltConfigurable(project: Project) : BoundConfigurable("JSLT Language Support") {
 
     private val settings = JsltExecutionSettings.getInstance(project)
-    private val externalVarsField = JBTextField()
-    private val customFunctionsField = JBTextField()
-    private val experimentalCheckBox = JBCheckBox("Enable ExperimentalModule (e.g. group-by)")
 
-    override fun getDisplayName(): String = "JSLT Language Support"
+    override fun createPanel(): DialogPanel = panel {
+        group("Runtime Context and Variables") {
+            lateinit var extVarsComponent: JBTextField
+            row("Known external variables:") {
+                extVarsComponent = textField()
+                    .align(AlignX.FILL)
+                    .resizableColumn()
+                    .bindText(
+                        { settings.knownExternalVariables.joinToString(", ") },
+                        { text -> settings.knownExternalVariables = parseCsv(text).toMutableList() }
+                    )
+                    .comment("Comma-separated variable names injected by host runtimes (e.g. headers, exchange)")
+                    .component
 
-    override fun createComponent(): JComponent {
-        val camelPresetBtn = JButton("Apache Camel Preset").apply {
-            addActionListener {
-                val current = parseCsv(externalVarsField.text).toMutableSet()
-                current.addAll(JsltExecutionSettings.CAMEL_PRESET_VARIABLES)
-                externalVarsField.text = current.joinToString(", ")
+                button("Apache Camel Preset") {
+                    val current = parseCsv(extVarsComponent.text).toMutableSet()
+                    current.addAll(JsltExecutionSettings.CAMEL_PRESET_VARIABLES)
+                    extVarsComponent.text = current.joinToString(", ")
+                }
             }
         }
 
-        val externalVarsRow = JPanel(BorderLayout(6, 0)).apply {
-            add(externalVarsField, BorderLayout.CENTER)
-            add(camelPresetBtn, BorderLayout.EAST)
+        group("Custom Functions and Experimental Features") {
+            row("Custom Java functions:") {
+                textField()
+                    .align(AlignX.FILL)
+                    .bindText(
+                        { settings.customFunctions.joinToString(", ") },
+                        { text -> settings.customFunctions = parseCsv(text).toMutableList() }
+                    )
+                    .comment("Comma-separated custom function names registered via Parser.withFunctions(...)")
+            }
+            row {
+                checkBox("Enable ExperimentalModule (e.g. group-by)")
+                    .bindSelected(settings::enableExperimentalModule)
+            }
         }
-
-        reset()
-
-        return FormBuilder.createFormBuilder()
-            .addLabeledComponent("Known external variables (comma-separated):", externalVarsRow)
-            .addLabeledComponent("Custom Java functions (comma-separated):", customFunctionsField)
-            .addComponent(experimentalCheckBox)
-            .addComponentFillVertically(JPanel(), 0)
-            .panel
-    }
-
-    override fun isModified(): Boolean {
-        return parseCsv(externalVarsField.text) != settings.knownExternalVariables ||
-            parseCsv(customFunctionsField.text) != settings.customFunctions ||
-            experimentalCheckBox.isSelected != settings.enableExperimentalModule
-    }
-
-    override fun apply() {
-        settings.knownExternalVariables = parseCsv(externalVarsField.text).toMutableList()
-        settings.customFunctions = parseCsv(customFunctionsField.text).toMutableList()
-        settings.enableExperimentalModule = experimentalCheckBox.isSelected
-    }
-
-    override fun reset() {
-        externalVarsField.text = settings.knownExternalVariables.joinToString(", ")
-        customFunctionsField.text = settings.customFunctions.joinToString(", ")
-        experimentalCheckBox.isSelected = settings.enableExperimentalModule
     }
 
     private fun parseCsv(text: String): List<String> =

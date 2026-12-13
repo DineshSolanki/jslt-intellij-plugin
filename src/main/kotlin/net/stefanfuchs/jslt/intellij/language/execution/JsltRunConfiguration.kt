@@ -19,7 +19,8 @@ import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBTextField
-import com.intellij.util.ui.FormBuilder
+import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.dsl.builder.panel
 import net.stefanfuchs.jslt.intellij.language.JsltFileType
 import java.io.OutputStream
 import java.nio.charset.StandardCharsets
@@ -179,10 +180,20 @@ class JsltSettingsEditor(private val project: Project) : SettingsEditor<JsltRunC
         s.enableExperimental = experimentalCheckBox.isSelected
     }
 
-    override fun createEditor(): JComponent = FormBuilder.createFormBuilder()
-        .addLabeledComponent("JSLT file:", jsltField)
-        .addLabeledComponent("JSON input file:", jsonField)
-        .addLabeledComponent("External variables (JSON):", externalVarsField)
-        .addComponent(experimentalCheckBox)
-        .panel
+    override fun createEditor(): JComponent = panel {
+        row("JSLT file:") {
+            cell(jsltField).align(AlignX.FILL)
+        }
+        row("JSON input file:") {
+            cell(jsonField).align(AlignX.FILL)
+        }
+        row("External variables (JSON):") {
+            cell(externalVarsField)
+                .align(AlignX.FILL)
+                .comment("Optional JSON object passed as runtime variables (e.g. {\"headers\": {\"tenant\": \"acme\"}})")
+        }
+        row {
+            cell(experimentalCheckBox)
+        }
+    }
 }
