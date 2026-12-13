@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JSLT Language Support — IntelliJ IDEA Plugin</title>
+  <meta name="description" content="Full-featured JetBrains IDE plugin for Schibsted JSLT 0.2.0: Live Preview, Smart Completion, Quick Docs, Parameter Info, Inlay Hints, Quick Fixes, and Language Injection." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --bg-elev: #131620;
+      --bg-card: #171b28;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #eef1f7;
+      --muted: #9aa4b8;
+      --accent: #7c5cff;
+      --accent-2: #21d789;
+      --accent-3: #ff5c8a;
+      --code-bg: #0d1017;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(124, 92, 255, 0.18), transparent 60%),
+        radial-gradient(700px 450px at 85% 5%, rgba(33, 215, 137, 0.12), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(11, 13, 18, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+    }
+    .brand-badge {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(124, 92, 255, 0.4);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-cta {
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-strong);
+      color: var(--text) !important;
+      font-weight: 500;
+      transition: background 0.15s ease;
+    }
+    .nav-cta:hover { background: rgba(255, 255, 255, 0.12); }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 48px;
+      text-align: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(124, 92, 255, 0.12);
+      border: 1px solid rgba(124, 92, 255, 0.32);
+      color: #c7baff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 8px var(--accent-2);
+    }
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      max-width: 820px;
+      margin: 0 auto 18px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #ffffff 20%, #b7a6ff 60%, #21d789 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      max-width: 660px;
+      margin: 0 auto 32px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 48px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #5b3df5);
+      color: #fff;
+      box-shadow: 0 10px 26px rgba(124, 92, 255, 0.35);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 32px rgba(124, 92, 255, 0.45); }
+    .btn-secondary {
+      background: var(--bg-elev);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #1d2231; }
+
+    /* IDE Mockup */
+    .ide-window {
+      text-align: left;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .ide-titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: #10131c;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .window-dots { display: flex; gap: 7px; }
+    .window-dots span {
+      width: 11px; height: 11px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+    }
+    .window-dots span:nth-child(1) { background: #ff5f57; }
+    .window-dots span:nth-child(2) { background: #febc2e; }
+    .window-dots span:nth-child(3) { background: #28c840; }
+    .ide-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ide-tab {
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .ide-tab.active {
+      color: var(--text);
+      background: rgba(124, 92, 255, 0.16);
+      border-color: rgba(124, 92, 255, 0.38);
+    }
+    .ide-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .ide-pane {
+      padding: 18px 20px;
+      background: var(--code-bg);
+    }
+    .ide-pane + .ide-pane {
+      border-left: 1px solid var(--border);
+    }
+    .pane-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .status-ok {
+      color: var(--accent-2);
+      font-family: 'JetBrains Mono', monospace;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    pre {
+      font-size: 0.84rem;
+      line-height: 1.65;
+      overflow-x: auto;
+      color: #d6deeb;
+    }
+    .kw { color: #c792ea; font-weight: 500; }
+    .fn { color: #82aaff; }
+    .str { color: #ecc48d; }
+    .var { color: #7fdbca; }
+    .cmt { color: #637777; font-style: italic; }
+    .hint {
+      display: inline-block;
+      padding: 0 5px;
+      margin-right: 4px;
+      border-radius: 4px;
+      background: rgba(124, 92, 255, 0.18);
+      color: #b7a6ff;
+      font-size: 0.74rem;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: grid; grid-template-columns: 1fr 1fr; }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    .section-head {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 44px;
+    }
+    .section-head h2 {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    .section-head p { color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 16px;
+      background: rgba(124, 92, 255, 0.14);
+      color: #b7a6ff;
+      font-size: 1.15rem;
+    }
+    .card h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .card p {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    /* Shortcuts & Templates */
+    .table-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      padding: 14px 20px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    kbd {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #0d1017;
+      border: 1px solid var(--border-strong);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: #e2e8f0;
+    }
+
+    /* Install */
+    .install-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .code-box {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-top: 12px;
+      font-size: 0.84rem;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: var(--text); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .footer-links { display: flex; gap: 20px; }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+      .tab-panel.active, .install-grid { grid-template-columns: 1fr; }
+      .ide-pane + .ide-pane { border-left: none; border-top: 1px solid var(--border); }
+    }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+      .nav-links a:not(.nav-cta) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span class="brand-badge">{}</span>
+        <span>JSLT Language Support</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#shortcuts">Shortcuts</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/DineshSolanki/jslt-intellij-plugin" target="_blank" rel="noreferrer" class="nav-cta">GitHub &rarr;</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="pill"><span class="dot"></span> JSLT 0.2.0 (Jackson 3) &bull; IntelliJ 2025.1+</div>
+        <h1><span class="gradient-text">First-Class JSLT Tooling</span> Inside JetBrains IDEs</h1>
+        <p class="subtitle">
+          Write, validate, refactor, and live-preview Schibsted JSLT JSON transformations with
+          smart completion, quick documentation, inlay hints, and multi-file import support.
+        </p>
+        <div class="hero-actions">
+          <a href="https://github.com/DineshSolanki/jslt-intellij-plugin/releases" target="_blank" rel="noreferrer" class="btn btn-primary">Download Plugin ZIP</a>
+          <a href="https://github.com/DineshSolanki/jslt-intellij-plugin" target="_blank" rel="noreferrer" class="btn btn-secondary">Star on GitHub</a>
+        </div>
+
+        <div class="ide-window">
+          <div class="ide-titlebar">
+            <div class="window-dots"><span></span><span></span><span></span></div>
+            <div class="ide-tabs" role="tablist">
+              <button class="ide-tab active" data-tab="preview">Live Preview &amp; Imports</button>
+              <button class="ide-tab" data-tab="intel">Inlay Hints &amp; Docs</button>
+              <button class="ide-tab" data-tab="inject">YAML &amp; Java Injection</button>
+            </div>
+          </div>
+
+          <div class="tab-panel active" id="tab-preview">
+            <div class="ide-pane">
+              <div class="pane-label"><span>transform.jslt</span><span>Auto-run: ON</span></div>
+<pre><span class="kw">import</span> <span class="str">"lib/strings.jslt"</span> <span class="kw">as</span> str
+
+<span class="kw">let</span> <span class="var">greeting</span> = <span class="str">"Hello"</span>
+
+{
+  <span class="str">"user"</span>: str:<span class="fn">title</span>(.customer.name),
+  <span class="str">"items"</span>: [<span class="kw">for</span> (.orders) .sku],
+  <span class="str">"message"</span>: <span class="var">$greeting</span> + <span class="str">", "</span> + .customer.name
+}</pre>
+            </div>
+            <div class="ide-pane">
+              <div class="pane-label"><span>JSLT Preview Output</span><span class="status-ok">OK (4 ms)</span></div>
+<pre>{
+  <span class="str">"user"</span> : <span class="str">"Ada Lovelace"</span>,
+  <span class="str">"items"</span> : [ <span class="str">"SKU-101"</span>, <span class="str">"SKU-204"</span> ],
+  <span class="str">"message"</span> : <span class="str">"Hello, ada lovelace"</span>
+}</pre>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tab-intel">
+            <div class="ide-pane">
+              <div class="pane-label"><span>Code Intelligence</span><span>Ctrl+Q / Ctrl+P</span></div>
+<pre><span class="cmt">// Formats a timestamp in ISO-8601.</span>
+<span class="kw">def</span> <span class="fn">iso-date</span>(<span class="var">ts</span>)
+  <span class="fn">format-time</span>(<span class="hint">timestamp:</span><span class="var">$ts</span>, <span class="hint">format:</span><span class="str">"yyyy-MM-dd"</span>)
+
+{
+  <span class="str">"date"</span>: <span class="fn">iso-date</span>(<span class="hint">ts:</span><span class="fn">now</span>()),
+  <span class="str">"tags"</span>: <span class="fn">split</span>(<span class="hint">input:</span>.tags, <span class="hint">regexp:</span><span class="str">","</span>)
+}</pre>
+            </div>
+            <div class="ide-pane">
+              <div class="pane-label"><span>Quick Documentation (Ctrl+Q)</span><span>built-in</span></div>
+<pre><span class="fn">format-time</span>(timestamp, format, timezone?) -&gt; string
+
+Formats timestamp (seconds since epoch) using
+format and optional timezone.
+
+Category: Time (built-in)</pre>
+            </div>
+          </div>
+
+          <div class="tab-panel" id="tab-inject">
+            <div class="ide-pane">
+              <div class="pane-label"><span>config.yaml</span><span>YAML Injection</span></div>
+<pre>transform: &gt;
+  <span class="cmt">// JSLT</span>
+  {
+    <span class="str">"id"</span>: <span class="fn">uppercase</span>(.id),
+    * - internal : .
+  }</pre>
+            </div>
+            <div class="ide-pane">
+              <div class="pane-label"><span>Transformer.java</span><span>Java Injection</span></div>
+<pre><span class="kw">String</span> jslt = <span class="str">"""
+  // JSLT
+  let total = sum(.prices)
+  {"total": $total}
+  """</span>;</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>Everything You Need for JSLT</h2>
+          <p>Built on a dedicated Grammar-Kit parser, PSI model, and the official JSLT 0.2.0 runtime.</p>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <div class="card-icon">&#9654;</div>
+            <h3>Live Preview Tool Window</h3>
+            <p>Dockable split-view preview with debounced auto-run, per-file paired JSON persistence, relative <code>import</code> resolution, and Run Configurations.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">&#10024;</div>
+            <h3>Context-Aware Completion</h3>
+            <p>Auto-completes 49+ built-in functions with <code>()</code> insertion, imported <code>alias:func</code> calls, scoped <code>$variables</code>, and JSON path keys from paired samples.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">&#128214;</div>
+            <h3>Docs, Parameter Info &amp; Hints</h3>
+            <p>Press <code>Ctrl+Q</code> for rich documentation, <code>Ctrl+P</code> for active parameter highlighting, and see inline parameter name inlay hints at call sites.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">&#128295;</div>
+            <h3>Quick Fixes &amp; Refactoring</h3>
+            <p>Remove unused variables/functions/imports, generate <code>let</code> or <code>def</code> stubs on <code>Alt+Enter</code>, and safely rename symbols across files.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">&#9889;</div>
+            <h3>Live &amp; Postfix Templates</h3>
+            <p>Expand <code>let</code>, <code>def</code>, <code>for</code>, <code>forobj</code>, <code>ife</code>, and <code>match</code>, or wrap expressions using <code>.for</code>, <code>.if</code>, <code>.size</code>, and <code>.str</code>.</p>
+          </div>
+          <div class="card">
+            <div class="card-icon">&#128270;</div>
+            <h3>Static Checks &amp; Injections</h3>
+            <p>Catches arity mismatches, duplicate keys, undefined symbols, and circular imports. Injects JSLT highlighting into YAML and Java strings.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="shortcuts">
+      <div class="container">
+        <div class="section-head">
+          <h2>Shortcuts &amp; Templates</h2>
+          <p>Stay in flow with keyboard-first navigation, templates, and postfix expansions.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Trigger / Shortcut</th>
+                <th>Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Quick Documentation</td>
+                <td><kbd>Ctrl+Q</kbd> / Hover</td>
+                <td>Shows signature, description, examples, or preceding <code>//</code> doc comments</td>
+              </tr>
+              <tr>
+                <td>Parameter Info</td>
+                <td><kbd>Ctrl+P</kbd></td>
+                <td>Displays parameter list inside function calls and highlights current argument</td>
+              </tr>
+              <tr>
+                <td>Quick Fixes</td>
+                <td><kbd>Alt+Enter</kbd></td>
+                <td>Removes unused declarations or creates missing <code>let</code> / <code>def</code> stubs</td>
+              </tr>
+              <tr>
+                <td>Live Templates</td>
+                <td><code>let</code>, <code>def</code>, <code>for</code>, <code>forobj</code>, <code>ife</code>, <code>match</code></td>
+                <td>Expands common JSLT blocks with tab-stop placeholders</td>
+              </tr>
+              <tr>
+                <td>Postfix Completion</td>
+                <td><code>.for</code>, <code>.if</code>, <code>.size</code>, <code>.str</code></td>
+                <td>Wraps the preceding expression into <code>[for (expr) .]</code>, <code>size(expr)</code>, etc.</td>
+              </tr>
+              <tr>
+                <td>Format Code</td>
+                <td><kbd>Ctrl+Alt+L</kbd></td>
+                <td>Applies JSLT code style formatting and indentation</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container">
+        <div class="section-head">
+          <h2>Install &amp; Build</h2>
+          <p>Compatible with IntelliJ IDEA and JetBrains IDEs 2025.1 and newer.</p>
+        </div>
+        <div class="install-grid">
+          <div class="card">
+            <h3>Install from GitHub Releases</h3>
+            <p>Download the latest <code>.zip</code> from Releases, then in your IDE go to <strong>Settings &rarr; Plugins &rarr; &#9881; &rarr; Install Plugin from Disk...</strong></p>
+            <div class="code-box">
+              <code>https://github.com/DineshSolanki/jslt-intellij-plugin/releases</code>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Build from Source</h3>
+            <p>Requires JDK 21. Run tests and build the plugin distribution ZIP locally:</p>
+            <div class="code-box">
+              <button class="copy-btn" data-copy="./gradlew test buildPlugin">Copy</button>
+              <pre>git clone https://github.com/DineshSolanki/jslt-intellij-plugin.git
+cd jslt-intellij-plugin
+./gradlew test buildPlugin</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        Maintained fork by <a href="https://github.com/DineshSolanki" target="_blank" rel="noreferrer"><strong>DineshSolanki</strong></a>
+        &bull; Originally created by <a href="https://github.com/fuchsst/jslt-intellij-plugin" target="_blank" rel="noreferrer">fuchsst</a>
+        &bull; MIT License
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/DineshSolanki/jslt-intellij-plugin" target="_blank" rel="noreferrer">Repository</a>
+        <a href="https://github.com/DineshSolanki/jslt-intellij-plugin/issues" target="_blank" rel="noreferrer">Issues</a>
+        <a href="https://github.com/schibsted/jslt" target="_blank" rel="noreferrer">Schibsted JSLT</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.ide-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ide-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy);
+          const orig = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = orig; }, 1500);
+        } catch (_) {}
+      });
+    });
+  </script>
+</body>
+</html>
