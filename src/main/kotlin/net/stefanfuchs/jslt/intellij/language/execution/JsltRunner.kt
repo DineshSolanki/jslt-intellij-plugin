@@ -1,23 +1,25 @@
 package net.stefanfuchs.jslt.intellij.language.execution
 
-import tools.jackson.databind.JsonNode
-import tools.jackson.databind.json.JsonMapper
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.ex.temp.TempFileSystem
 import com.schibsted.spt.data.jslt.JsltException
 import com.schibsted.spt.data.jslt.Parser
 import com.schibsted.spt.data.jslt.ResourceResolver
+import com.schibsted.spt.data.jslt.impl.ExperimentalModule
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
 import java.io.File
 import java.io.InputStreamReader
-import java.io.Reader
 import java.io.StringReader
 import java.nio.charset.StandardCharsets
 
 /**
- * Shared JSLT compilation & execution helper with relative import resolution
- * and JSON path inspection for completion.
+ * Shared JSLT compilation & execution helper with relative + classpath import resolution,
+ * external variables support, experimental module toggle, and JSON path inspection.
  */
 object JsltRunner {
 
@@ -28,7 +30,14 @@ object JsltRunner {
         data class Failure(val errorType: String, val message: String) : ExecutionResult()
     }
 
-    fun execute(jsltText: String, jsonText: String, jsltFile: VirtualFile? = null): ExecutionResult {
+    fun execute(
+        jsltText: String,
+        jsonText: String,
+        jsltFile: VirtualFile? = null,
+        externalVarsJson: String = "{}",
+        enableExperimental: Boolean = false,
+        project: Project? = null
+    ): ExecutionResult {
         if (jsltText.isBlank()) {
             return ExecutionResult.Failure("ValidationError", "JSLT transformation cannot be empty.")
         }
@@ -39,12 +48,24 @@ object JsltRunner {
         val start = System.currentTimeMillis()
         return try {
             val baseDir = jsltFile?.parent
-            val parser = Parser(StringReader(jsltText))
+            var parser = Parser(StringReader(jsltText))
                 .withSource(jsltFile?.name ?: "<inline>")
-                .withResourceResolver(createResourceResolver(baseDir))
+                .withResourceResolver(createResourceResolver(baseDir, project))
+            if (enableExperimental) {
+                parser = parser.withNamedModules(
+                    hashMapOf<String, com.schibsted.spt.data.jslt.Module>(
+                        ExperimentalModule.URI to ExperimentalModule()
+                    )
+                )
+            }
             val expr = parser.compile()
             val inputNode = objectMapper.readTree(jsonText)
-            val resultNode = expr.apply(inputNode)
+            val varsMap = parseExternalVariables(externalVarsJson)
+            val resultNode = if (varsMap.isEmpty()) {
+                expr.apply(inputNode)
+            } else {
+                expr.apply(varsMap, inputNode)
+            }
             val pretty = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(resultNode)
             ExecutionResult.Success(pretty, System.currentTimeMillis() - start)
         } catch (e: JsltException) {
@@ -54,8 +75,36 @@ object JsltRunner {
         }
     }
 
-    private fun createResourceResolver(baseDir: VirtualFile?): ResourceResolver {
+    private fun parseExternalVariables(externalVarsJson: String): Map<String, JsonNode> {
+        if (externalVarsJson.isBlank() || externalVarsJson.trim() == "{}") return emptyMap()
+        val node = objectMapper.readTree(externalVarsJson)
+        if (!node.isObject) {
+            throw IllegalArgumentException("External variables must be a JSON object, e.g. {\"headers\": {}}")
+        }
+        val map = mutableMapOf<String, JsonNode>()
+        for (key in node.propertyNames()) {
+            map[key] = node.get(key)
+        }
+        return map
+    }
+
+    private fun createResourceResolver(baseDir: VirtualFile?, project: Project?): ResourceResolver {
         return ResourceResolver { resourcePath ->
+            if (resourcePath.startsWith("classpath:")) {
+                val cpPath = resourcePath.removePrefix("classpath:").trimStart('/')
+                if (project != null) {
+                    for (root in ProjectRootManager.getInstance(project).contentSourceRoots) {
+                        val found = root.findFileByRelativePath(cpPath)
+                        if (found != null && found.exists()) {
+                            return@ResourceResolver InputStreamReader(found.inputStream, StandardCharsets.UTF_8)
+                        }
+                    }
+                }
+                val stream = JsltRunner::class.java.classLoader.getResourceAsStream(cpPath)
+                    ?: throw JsltException("Cannot resolve classpath JSLT import: '$resourcePath'")
+                return@ResourceResolver InputStreamReader(stream, StandardCharsets.UTF_8)
+            }
+
             if (baseDir != null) {
                 val resolvedVf = baseDir.findFileByRelativePath(resourcePath)
                 if (resolvedVf != null && resolvedVf.exists()) {
@@ -74,8 +123,6 @@ object JsltRunner {
 
     /**
      * Reads the paired JSON file (if any) and returns field names at the given dot-separated path.
-     * For example, path = ["user", "address"] returns keys of root["user"]["address"].
-     * If an array is encountered along the path, inspects its first element.
      */
     fun getJsonKeysAtPath(jsonFilePath: String, pathSegments: List<String>): List<String> {
         val vf = LocalFileSystem.getInstance().findFileByPath(jsonFilePath)

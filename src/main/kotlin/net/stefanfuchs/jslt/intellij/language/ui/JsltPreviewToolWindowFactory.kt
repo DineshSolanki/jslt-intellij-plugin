@@ -1,5 +1,8 @@
 package net.stefanfuchs.jslt.intellij.language.ui
 
+import com.intellij.diff.DiffContentFactory
+import com.intellij.diff.DiffManager
+import com.intellij.diff.requests.SimpleDiffRequest
 import com.intellij.icons.AllIcons
 import com.intellij.json.JsonFileType
 import com.intellij.openapi.Disposable
@@ -8,13 +11,14 @@ import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
-import com.intellij.openapi.ui.TextBrowseFolderListener
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
+import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.TextBrowseFolderListener
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
@@ -25,6 +29,7 @@ import com.intellij.ui.LanguageTextField
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBScrollPane
+import com.intellij.ui.components.JBTabbedPane
 import com.intellij.ui.content.ContentFactory
 import com.intellij.util.Alarm
 import net.stefanfuchs.jslt.intellij.language.JsltFileType
@@ -32,15 +37,15 @@ import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
 import net.stefanfuchs.jslt.intellij.language.execution.JsltRunner
 import java.awt.BorderLayout
 import java.awt.FlowLayout
+import java.awt.datatransfer.StringSelection
 import java.nio.charset.StandardCharsets
 import javax.swing.JButton
 import javax.swing.JPanel
 import javax.swing.JSplitPane
 
 /**
- * Dockable Tool Window providing a live split-view JSLT transformation preview.
- * Pairs each .jslt file with a sample .json file (persisted per project) and
- * auto-updates output on edits.
+ * Dockable Tool Window providing a live split-view JSLT transformation preview,
+ * external runtime variables editor, expected output diffing, and JUnit test export.
  */
 class JsltPreviewToolWindowFactory : ToolWindowFactory, DumbAware {
 
@@ -61,10 +66,19 @@ class JsltPreviewPanel(
 
     private val jsonPathField = TextFieldWithBrowseButton()
     private val autoRunCheckBox = JBCheckBox("Auto-run", settings.autoRunPreview)
+    private val experimentalCheckBox = JBCheckBox("Experimental", settings.enableExperimentalModule)
     private val runButton = JButton("Run", AllIcons.Actions.Execute)
+    private val diffButton = JButton("Diff", AllIcons.Actions.Diff).apply {
+        toolTipText = "Compare Actual Output with Expected Output tab"
+    }
+    private val copyTestButton = JButton("Copy JUnit", AllIcons.Actions.Copy).apply {
+        toolTipText = "Copy JUnit 5 test case to clipboard"
+    }
     private val statusLabel = JBLabel("Open a .jslt file to preview")
 
     private val jsonInputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "{}", false)
+    private val externalVarsEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "{}", false)
+    private val expectedOutputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "", false)
     private val jsonOutputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "", false).apply {
         isViewer = true
     }
@@ -93,28 +107,40 @@ class JsltPreviewPanel(
             if (autoRunCheckBox.isSelected) scheduleRun()
         }
 
+        experimentalCheckBox.addActionListener {
+            settings.enableExperimentalModule = experimentalCheckBox.isSelected
+            scheduleRun()
+        }
+
         runButton.addActionListener { runNow() }
+        diffButton.addActionListener { showDiff() }
+        copyTestButton.addActionListener { copyJUnitTest() }
 
         val topBar = JPanel(BorderLayout(6, 4))
-        val controlsRow = JPanel(FlowLayout(FlowLayout.LEFT, 6, 2)).apply {
-            add(JBLabel("JSON:"))
+        val controlsRow = JPanel(FlowLayout(FlowLayout.LEFT, 4, 2)).apply {
             add(runButton)
             add(autoRunCheckBox)
+            add(experimentalCheckBox)
+            add(diffButton)
+            add(copyTestButton)
         }
+        topBar.add(JBLabel("JSON: "), BorderLayout.WEST)
         topBar.add(jsonPathField, BorderLayout.CENTER)
         topBar.add(controlsRow, BorderLayout.EAST)
 
-        val inputPanel = JPanel(BorderLayout(0, 4)).apply {
-            add(JBLabel("JSON Input:"), BorderLayout.NORTH)
-            add(JBScrollPane(jsonInputEditor), BorderLayout.CENTER)
+        val inputTabs = JBTabbedPane().apply {
+            addTab("JSON Input", JBScrollPane(jsonInputEditor))
+            addTab("External Vars", JBScrollPane(externalVarsEditor))
+            addTab("Expected Output", JBScrollPane(expectedOutputEditor))
         }
+
         val outputPanel = JPanel(BorderLayout(0, 4)).apply {
             add(JBLabel("JSON Output:"), BorderLayout.NORTH)
             add(JBScrollPane(jsonOutputEditor), BorderLayout.CENTER)
         }
 
-        val splitPane = JSplitPane(JSplitPane.VERTICAL_SPLIT, inputPanel, outputPanel).apply {
-            resizeWeight = 0.45
+        val splitPane = JSplitPane(JSplitPane.VERTICAL_SPLIT, inputTabs, outputPanel).apply {
+            resizeWeight = 0.48
         }
 
         add(topBar, BorderLayout.NORTH)
@@ -134,14 +160,23 @@ class JsltPreviewPanel(
             }
         )
 
-        // Listen for edits in any open document (debounced)
+        // Listen for edits in open JSLT, JSON input, External Vars, or Expected Output
         EditorFactory.getInstance().eventMulticaster.addDocumentListener(
             object : DocumentListener {
                 override fun documentChanged(event: DocumentEvent) {
-                    if (!settings.autoRunPreview) return
                     val activeFile = currentJsltFile ?: return
+                    if (event.document == externalVarsEditor.document) {
+                        settings.setExternalVarsJson(activeFile.path, externalVarsEditor.text)
+                    } else if (event.document == expectedOutputEditor.document) {
+                        settings.setExpectedJson(activeFile.path, expectedOutputEditor.text)
+                        return
+                    }
+                    if (!settings.autoRunPreview) return
                     val docFile = FileDocumentManager.getInstance().getFile(event.document)
-                    if (docFile == activeFile || event.document == jsonInputEditor.document) {
+                    if (docFile == activeFile ||
+                        event.document == jsonInputEditor.document ||
+                        event.document == externalVarsEditor.document
+                    ) {
                         scheduleRun()
                     }
                 }
@@ -149,7 +184,6 @@ class JsltPreviewPanel(
             this
         )
 
-        // Initialize with currently selected file if it's JSLT
         FileEditorManager.getInstance(project).selectedFiles
             .firstOrNull { it.fileType == JsltFileType.INSTANCE }
             ?.let { onJsltFileSelected(it) }
@@ -164,6 +198,9 @@ class JsltPreviewPanel(
         } else {
             jsonPathField.text = ""
         }
+        externalVarsEditor.text = settings.getExternalVarsJson(jsltFile.path)
+        expectedOutputEditor.text = settings.getExpectedJson(jsltFile.path)
+        experimentalCheckBox.isSelected = settings.enableExperimentalModule
         if (settings.autoRunPreview) {
             scheduleRun()
         }
@@ -188,9 +225,18 @@ class JsltPreviewPanel(
         val jsltDoc = FileDocumentManager.getInstance().getDocument(jsltFile)
         val jsltText = jsltDoc?.text ?: String(jsltFile.contentsToByteArray(), StandardCharsets.UTF_8)
         val jsonText = jsonInputEditor.text
+        val extVarsText = externalVarsEditor.text
+        val enableExp = experimentalCheckBox.isSelected
 
         ApplicationManager.getApplication().executeOnPooledThread {
-            val result = JsltRunner.execute(jsltText, jsonText, jsltFile)
+            val result = JsltRunner.execute(
+                jsltText = jsltText,
+                jsonText = jsonText,
+                jsltFile = jsltFile,
+                externalVarsJson = extVarsText,
+                enableExperimental = enableExp,
+                project = project
+            )
             ApplicationManager.getApplication().invokeLater {
                 if (project.isDisposed) return@invokeLater
                 when (result) {
@@ -206,6 +252,54 @@ class JsltPreviewPanel(
                 }
             }
         }
+    }
+
+    private fun showDiff() {
+        val contentFactory = DiffContentFactory.getInstance()
+        val expectedContent = contentFactory.create(project, expectedOutputEditor.text, JsonFileType.INSTANCE)
+        val actualContent = contentFactory.create(project, jsonOutputEditor.text, JsonFileType.INSTANCE)
+        val request = SimpleDiffRequest(
+            "JSLT Output Diff (${currentJsltFile?.name ?: "Preview"})",
+            expectedContent,
+            actualContent,
+            "Expected Output",
+            "Actual Output"
+        )
+        DiffManager.getInstance().showDiff(project, request)
+    }
+
+    private fun copyJUnitTest() {
+        val jsltFile = currentJsltFile
+        val jsltText = if (jsltFile != null) {
+            FileDocumentManager.getInstance().getDocument(jsltFile)?.text
+                ?: String(jsltFile.contentsToByteArray(), StandardCharsets.UTF_8)
+        } else ""
+        val inputJson = jsonInputEditor.text
+        val expectedJson = expectedOutputEditor.text.ifBlank { jsonOutputEditor.text }
+
+        val snippet = """
+            @Test
+            void testJsltTransformation() {
+                String jslt = ${"\"\"\""}
+            $jsltText
+                ${"\"\"\""};
+                String inputJson = ${"\"\"\""}
+            $inputJson
+                ${"\"\"\""};
+                String expectedJson = ${"\"\"\""}
+            $expectedJson
+                ${"\"\"\""};
+
+                var mapper = tools.jackson.databind.json.JsonMapper.builder().build();
+                var expr = com.schibsted.spt.data.jslt.Parser.compileString(jslt);
+                var actual = expr.apply(mapper.readTree(inputJson));
+                assertEquals(mapper.readTree(expectedJson), actual);
+            }
+        """.trimIndent()
+
+        CopyPasteManager.getInstance().setContents(StringSelection(snippet))
+        statusLabel.foreground = JBColor.foreground()
+        statusLabel.text = "Copied JUnit test case to clipboard"
     }
 
     override fun dispose() {

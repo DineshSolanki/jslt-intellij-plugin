@@ -116,3 +116,31 @@ class CreateFunctionQuickFix(
         PsiDocumentManager.getInstance(project).commitDocument(document)
     }
 }
+
+/**
+ * Quick fix that replaces a PSI element with a simplified JSLT expression.
+ */
+class ReplaceWithExpressionQuickFix(
+    private val label: String,
+    element: PsiElement,
+    private val replacementText: String
+) : IntentionAction {
+
+    private val pointer: SmartPsiElementPointer<PsiElement> =
+        SmartPointerManager.getInstance(element.project).createSmartPsiElementPointer(element)
+
+    override fun getText(): String = label
+    override fun getFamilyName(): String = "Simplify JSLT expression"
+    override fun startInWriteAction(): Boolean = true
+
+    override fun isAvailable(project: Project, editor: Editor?, file: PsiFile?): Boolean =
+        pointer.element?.isValid == true && editor != null
+
+    override fun invoke(project: Project, editor: Editor?, file: PsiFile?) {
+        val target = pointer.element ?: return
+        val ed = editor ?: return
+        val range = target.textRange
+        ed.document.replaceString(range.startOffset, range.endOffset, replacementText)
+        PsiDocumentManager.getInstance(project).commitDocument(ed.document)
+    }
+}

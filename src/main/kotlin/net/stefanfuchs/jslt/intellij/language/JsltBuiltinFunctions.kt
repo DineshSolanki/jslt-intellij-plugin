@@ -335,6 +335,14 @@ object JsltBuiltinFunctions {
             "parse-url", "URL",
             listOf(ParamSpec("url")), "object", ArityRule.Fixed(1),
             "Parses a URL string into an object with scheme, host, port, path, query, fragment."
+        ),
+
+        // ExperimentalModule
+        BuiltinFunctionSpec(
+            "group-by", "Experimental",
+            listOf(ParamSpec("array"), ParamSpec("key"), ParamSpec("value", optional = true)), "object", ArityRule.Range(2, 3),
+            "Groups array elements into an object by key (requires ExperimentalModule).",
+            """group-by(.items, .category, .name)"""
         )
     )
 

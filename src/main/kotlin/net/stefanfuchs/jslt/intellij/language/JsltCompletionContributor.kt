@@ -75,7 +75,21 @@ class JsltCompletionContributor : CompletionContributor() {
                             )
                         }
 
-                        // 5. User-defined functions in current file
+                        // 5. Custom Java functions from settings
+                        JsltExecutionSettings.getInstance(parameters.originalFile.project)
+                            .customFunctions
+                            .forEach { customName ->
+                                resultSet.addElement(
+                                    LookupElementBuilder
+                                        .create(customName)
+                                        .withIcon(AllIcons.Nodes.Function)
+                                        .withTypeText("custom", true)
+                                        .appendTailText("()", true)
+                                        .withInsertHandler(functionInsertHandler(false))
+                                )
+                            }
+
+                        // 6. User-defined functions in current file
                         parameters.originalFile
                             .childrenOfType<JsltFunctionDecl>()
                             .forEach { funcDecl ->

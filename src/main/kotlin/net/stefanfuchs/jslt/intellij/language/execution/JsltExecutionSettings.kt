@@ -8,8 +8,9 @@ import com.intellij.openapi.project.Project
 import com.intellij.util.xmlb.XmlSerializerUtil
 
 /**
- * Persists JSLT execution preferences per project, including the last paired
- * JSON input file for each JSLT file and the Live Preview auto-run setting.
+ * Persists JSLT execution preferences per project, including paired JSON files,
+ * external runtime variables, expected output for diffing, custom Java functions,
+ * and experimental module toggle.
  */
 @Service(Service.Level.PROJECT)
 @State(name = "JsltExecutionSettings", storages = [Storage("jsltSettings.xml")])
@@ -17,7 +18,14 @@ class JsltExecutionSettings : PersistentStateComponent<JsltExecutionSettings.Sta
 
     data class State(
         var pairedJsonByJslt: MutableMap<String, String> = mutableMapOf(),
-        var autoRunPreview: Boolean = true
+        var externalVarsJsonByJslt: MutableMap<String, String> = mutableMapOf(),
+        var expectedJsonByJslt: MutableMap<String, String> = mutableMapOf(),
+        var autoRunPreview: Boolean = true,
+        var enableExperimentalModule: Boolean = false,
+        var knownExternalVariables: MutableList<String> = mutableListOf(
+            "headers", "exchange", "properties", "variables"
+        ),
+        var customFunctions: MutableList<String> = mutableListOf()
     )
 
     private var myState = State()
@@ -38,13 +46,47 @@ class JsltExecutionSettings : PersistentStateComponent<JsltExecutionSettings.Sta
         }
     }
 
+    fun getExternalVarsJson(jsltPath: String): String =
+        myState.externalVarsJsonByJslt[jsltPath] ?: "{}"
+
+    fun setExternalVarsJson(jsltPath: String, json: String) {
+        if (json.isBlank() || json.trim() == "{}") {
+            myState.externalVarsJsonByJslt.remove(jsltPath)
+        } else {
+            myState.externalVarsJsonByJslt[jsltPath] = json
+        }
+    }
+
+    fun getExpectedJson(jsltPath: String): String =
+        myState.expectedJsonByJslt[jsltPath] ?: ""
+
+    fun setExpectedJson(jsltPath: String, json: String) {
+        if (json.isBlank()) {
+            myState.expectedJsonByJslt.remove(jsltPath)
+        } else {
+            myState.expectedJsonByJslt[jsltPath] = json
+        }
+    }
+
     var autoRunPreview: Boolean
         get() = myState.autoRunPreview
-        set(value) {
-            myState.autoRunPreview = value
-        }
+        set(value) { myState.autoRunPreview = value }
+
+    var enableExperimentalModule: Boolean
+        get() = myState.enableExperimentalModule
+        set(value) { myState.enableExperimentalModule = value }
+
+    var knownExternalVariables: MutableList<String>
+        get() = myState.knownExternalVariables
+        set(value) { myState.knownExternalVariables = value }
+
+    var customFunctions: MutableList<String>
+        get() = myState.customFunctions
+        set(value) { myState.customFunctions = value }
 
     companion object {
+        val CAMEL_PRESET_VARIABLES = listOf("headers", "exchange", "properties", "variables")
+
         fun getInstance(project: Project): JsltExecutionSettings =
             project.getService(JsltExecutionSettings::class.java)
     }

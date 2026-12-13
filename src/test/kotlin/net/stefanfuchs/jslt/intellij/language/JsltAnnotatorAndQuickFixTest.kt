@@ -54,4 +54,34 @@ class JsltAnnotatorAndQuickFixTest : BasePlatformTestCase() {
         )
         myFixture.checkHighlighting(true, false, false)
     }
+
+    fun testKnownExternalVariableHasNoWarning() {
+        myFixture.configureByText(
+            "camel.jslt",
+            """{"tenant": ${'$'}headers.tenant}"""
+        )
+        myFixture.checkHighlighting(true, false, false)
+    }
+
+    fun testRedundantIfElseSimplificationQuickFix() {
+        myFixture.configureByText(
+            "simplify_if.jslt",
+            """{"ok": <weak_warning descr="Redundant if-else can be simplified to 'boolean(.flag)'"><caret>if (.flag) true else false</weak_warning>}"""
+        )
+        myFixture.checkHighlighting(true, false, true)
+        val fix = myFixture.findSingleIntention("Simplify to 'boolean(.flag)'")
+        myFixture.launchAction(fix)
+        myFixture.checkResult("""{"ok": boolean(.flag)}""")
+    }
+
+    fun testRedundantSizeZeroSimplificationQuickFix() {
+        myFixture.configureByText(
+            "simplify_size.jslt",
+            """{"empty": <weak_warning descr="Redundant size check can be simplified to 'not(.items)'"><caret>size(.items) == 0</weak_warning>}"""
+        )
+        myFixture.checkHighlighting(true, false, true)
+        val fix = myFixture.findSingleIntention("Simplify to 'not(.items)'")
+        myFixture.launchAction(fix)
+        myFixture.checkResult("""{"empty": not(.items)}""")
+    }
 }
