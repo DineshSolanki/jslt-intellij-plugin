@@ -4,55 +4,36 @@
     <vendor email="admin@stefanfuchs.dev" url="https://github.com/fuchsst">Stefan Fuchs</vendor>
 
     <description><![CDATA[
-    Language Support for <a href="https://github.com/schibsted/jslt">JSLT</a>,
+    Language Support for <a href="https://github.com/schibsted/jslt">JSLT</a> (v0.2.0),
     a complete query and transformation language for JSON.<br>
 
     <h2>Features</h2>
         <ul>
-            <li>Syntax Highlighting</li>
-            <li>Highlight JSLT in YAML multiline text (">") - when first line of text start with <pre>// JSLT</pre></li>
-            <li>Line comment code</li>
-            <li>Parenthesis Matching</li>
-            <li>Code Folding</li>
-            <li>Code Formatting</li>
-            <li>Code Navigation
-                <ul>
-                    <li>Code Outline</li>
-                    <li>Goto imported File</li>
-                    <li>Jump to variable/function declaration</li>
-                    <li>Show variable/function usages</li>
-                </ul>
-            </li>
-            <li>Refactoring: rename variables/parameter/functions</li>
-            <li>Validation
-                <ul>
-                    <li>error for non existing file referenced in import</li>
-                    <li>error for non existing import alias referenced by function</li>
-                    <li>error for non existing function referenced via import alias</li>
-                    <li>error for duplicate declared variables</li>
-                    <li>error for duplicate declared functions</li>
-                    <li>error for duplicate function parameters</li>
-                    <li>error for duplicate declared import aliases</li>
-                    <li>error for duplicate key in object</li>
-                    <li>warn for usage of unknown variable</li>
-                    <li>warn for call of unknown function</li>
-                </ul>
-            </li>
+            <li><b>Live Preview &amp; Execution:</b> Dockable JSLT Preview tool window with auto-run, relative <code>import</code> resolution, Run Configurations, and gutter run icons</li>
+            <li><b>Code Intelligence:</b> Smart completion (built-in functions, user/imported <code>def</code> functions, JSON path keys), Quick Documentation (Ctrl+Q), Parameter Info (Ctrl+P), and Parameter Inlay Hints</li>
+            <li><b>Quick Fixes &amp; Templates:</b> Intention actions for unused/undefined symbols, Live Templates, Postfix Templates (<code>.for</code>, <code>.if</code>, <code>.size</code>, <code>.str</code>), and safe rename refactoring</li>
+            <li><b>Language Injection:</b> Highlight and edit JSLT inside YAML multiline blocks (<code>&gt;</code>) and Java string literals/text blocks starting with <code>// JSLT</code></li>
+            <li><b>Validations:</b> Arity checks, duplicate declarations/keys, undefined symbols, unused warnings, and circular import detection</li>
+            <li><b>Editing:</b> Syntax highlighting, line commenting, brace matching, code folding, structure outline, and code formatting</li>
         </ul>
     ]]></description>
 
     <change-notes>
         <![CDATA[
             <ul>
-                <li>Update to support IntelliJ 251.*</li>
+                <li>Upgrade runtime to JSLT 0.2.0 (Jackson 3)</li>
+                <li>Add dockable JSLT Preview tool window, Run Configurations, and gutter run icons</li>
+                <li>Add Quick Documentation, Parameter Info, Inlay Hints, JSON path completion, and imported function completion</li>
+                <li>Add Quick Fixes, Live Templates, Postfix Templates, circular import detection, and Java language injection</li>
             </ul>
         ]]>
     </change-notes>
     <!-- please see https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html
          on how to target different products -->
     <depends>com.intellij.modules.platform</depends>
-    <depends>org.jetbrains.plugins.yaml</depends>
     <depends>com.intellij.modules.json</depends>
+    <depends optional="true" config-file="jslt-yaml.xml">org.jetbrains.plugins.yaml</depends>
+    <depends optional="true" config-file="jslt-java.xml">com.intellij.modules.java</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType
@@ -107,12 +88,35 @@
                 implementation="net.stefanfuchs.jslt.intellij.language.JsltFunctionDeclParamDeclRenameInputValidator"/>
         <renameInputValidator
                 implementation="net.stefanfuchs.jslt.intellij.language.JsltFunctionNameRenameInputValidator"/>
-        <languageInjectionContributor
-                language="yaml"
-                implementationClass="net.stefanfuchs.jslt.intellij.language.JsltYamlLanguageInjectionContributor"/>
         <annotator
                 language="JSLT"
                 implementationClass="net.stefanfuchs.jslt.intellij.language.JsltAnnotator"/>
+        <lang.documentationProvider
+                language="JSLT"
+                implementationClass="net.stefanfuchs.jslt.intellij.language.JsltDocumentationProvider"/>
+        <codeInsight.parameterInfo
+                language="JSLT"
+                implementationClass="net.stefanfuchs.jslt.intellij.language.JsltParameterInfoHandler"/>
+        <codeInsight.inlayProvider
+                language="JSLT"
+                implementationClass="net.stefanfuchs.jslt.intellij.language.JsltInlayHintsProvider"/>
+        <defaultLiveTemplates file="/liveTemplates/Jslt.xml"/>
+        <liveTemplateContext
+                contextId="JSLT"
+                implementation="net.stefanfuchs.jslt.intellij.language.JsltTemplateContextType"/>
+        <codeInsight.template.postfixTemplateProvider
+                language="JSLT"
+                implementationClass="net.stefanfuchs.jslt.intellij.language.JsltPostfixTemplateProvider"/>
+        <toolWindow
+                id="JSLT Preview"
+                anchor="right"
+                icon="AllIcons.Actions.Execute"
+                factoryClass="net.stefanfuchs.jslt.intellij.language.ui.JsltPreviewToolWindowFactory"/>
+        <configurationType
+                implementation="net.stefanfuchs.jslt.intellij.language.execution.JsltConfigurationType"/>
+        <runLineMarkerContributor
+                language="JSLT"
+                implementationClass="net.stefanfuchs.jslt.intellij.language.execution.JsltRunLineMarkerContributor"/>
     </extensions>
 
     <actions>
