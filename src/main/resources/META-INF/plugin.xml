@@ -4,18 +4,45 @@
     <vendor url="https://github.com/DineshSolanki/jslt-intellij-plugin">DineshSolanki</vendor>
 
     <description><![CDATA[
-    Language Support for <a href="https://github.com/schibsted/jslt">JSLT</a> (v0.2.0),
-    a complete query and transformation language for JSON.<br>
+    <p>
+      <b>JSLT Studio</b> provides full-featured IDE support for
+      <a href="https://github.com/schibsted/jslt">Schibsted JSLT</a> (<b>v0.2.0</b> / Jackson 3),
+      a query and transformation language for JSON.
+    </p>
+    <p>
+      Built for standalone JSLT templates as well as <b>Apache Camel</b>, <b>Apache NiFi</b>,
+      <b>Kafka Connect</b>, and <b>Spring / Quarkus</b> microservices.
+    </p>
 
-    <h2>Features</h2>
-        <ul>
-            <li><b>Live Preview &amp; Execution:</b> Dockable JSLT Preview tool window with auto-run, relative <code>import</code> resolution, Run Configurations, and gutter run icons</li>
-            <li><b>Code Intelligence:</b> Smart completion (built-in functions, user/imported <code>def</code> functions, JSON path keys), Quick Documentation (Ctrl+Q), Parameter Info (Ctrl+P), and Parameter Inlay Hints</li>
-            <li><b>Quick Fixes &amp; Templates:</b> Intention actions for unused/undefined symbols, Live Templates, Postfix Templates (<code>.for</code>, <code>.if</code>, <code>.size</code>, <code>.str</code>), and safe rename refactoring</li>
-            <li><b>Language Injection:</b> Highlight and edit JSLT inside YAML multiline blocks (<code>&gt;</code>) and Java string literals/text blocks starting with <code>// JSLT</code></li>
-            <li><b>Validations:</b> Arity checks, duplicate declarations/keys, undefined symbols, unused warnings, and circular import detection</li>
-            <li><b>Editing:</b> Syntax highlighting, line commenting, brace matching, code folding, structure outline, and code formatting</li>
-        </ul>
+    <h2>Live Preview &amp; Execution</h2>
+    <ul>
+      <li><b>JSLT Preview Tool Window:</b> Dockable split-view preview with 150&nbsp;ms auto-run,
+          per-file paired JSON persistence, <b>External Vars</b> tab (for runtime context like <code>$headers</code>),
+          <b>Expected Output Diff</b>, <b>Copy JUnit 5 Test</b>, and <b>Experimental (<code>group-by</code>)</b> toggle.</li>
+      <li><b>Relative &amp; <code>classpath:</code> Imports:</b> Resolves both relative file paths and
+          <code>classpath:...</code> imports across project resource roots.</li>
+      <li><b>Run Configurations &amp; Gutter Icons:</b> Save reusable JSLT + JSON + External Vars pairs or run directly from the gutter.</li>
+    </ul>
+
+    <h2>Context-Aware Code Intelligence</h2>
+    <ul>
+      <li><b>JSON IntelliSense:</b> Auto-suggests <code>.field</code> keys with JSON types and sample previews from paired, inline Preview, or sibling <code>.json</code> files — including inside <code>for</code> loops, <code>|</code> pipes, <code>let</code> aliases, and <code>$extVar.</code></li>
+      <li><b>Smart Completion:</b> Keywords, 49+ built-in functions (plus <code>group-by</code>) with <code>()</code> auto-insertion, custom Java functions, user-defined <code>def</code> functions, and imported <code>alias:func</code> calls.</li>
+      <li><b>Quick Documentation (<code>Ctrl+Q</code>):</b> Signatures, examples, JSLT gotcha notes (epoch seconds in <code>format-time</code>, UTC in <code>parse-time</code>, <code>0</code>/<code>false</code> in <code>fallback</code>), and <code>//</code> doc comments.</li>
+      <li><b>Parameter Info (<code>Ctrl+P</code>) &amp; Inlay Hints:</b> Active argument highlighting and inline parameter name hints.</li>
+    </ul>
+
+    <h2>Inspections, Quick Fixes &amp; Templates</h2>
+    <ul>
+      <li><b>Gotcha Inspections &amp; Quick Fixes (<code>Alt+Enter</code>):</b> Escape regex backslashes (<code>\\</code>), warn on left-biased <code>+</code> object merges, simplify <code>if/else</code> to <code>boolean()</code> and <code>size() == 0</code> to <code>not()</code>, catch variable shadowing, circular imports, arity mismatches, and unused declarations.</li>
+      <li><b>Live &amp; Postfix Templates:</b> 12 Live Templates (<code>let</code>, <code>def</code>, <code>for</code>, <code>forobj</code>, <code>ife</code>, <code>match</code>, <code>merge</code>, <code>omit</code>, <code>parent</code>, <code>nullsafe</code>, <code>pipe</code>, <code>tsms</code>), 6 Postfix Templates (<code>.for</code>, <code>.if</code>, <code>.size</code>, <code>.str</code>, <code>.fallback</code>, <code>.notnull</code>), and 4 <b>New &rarr; JSLT File</b> starter templates.</li>
+    </ul>
+
+    <h2>Multi-Language Injection &amp; Editing</h2>
+    <ul>
+      <li><b>Language Injection:</b> Highlights and edits JSLT inside <b>YAML</b> (<code>&gt;</code>), <b>Java</b> (<code>"</code> / <code>"""</code>), <b>Kotlin</b> (<code>"""</code>, K2-ready), and <b>Scala</b> (<code>"""</code>) strings starting with <code>// JSLT</code>.</li>
+      <li><b>Editing &amp; Refactoring:</b> Syntax highlighting, rename refactoring, Code Outline, Go to Declaration, Find Usages, code folding, brace matching, and configurable code formatting (<code>Ctrl+Alt+L</code>).</li>
+    </ul>
     ]]></description>
 
     <change-notes>
