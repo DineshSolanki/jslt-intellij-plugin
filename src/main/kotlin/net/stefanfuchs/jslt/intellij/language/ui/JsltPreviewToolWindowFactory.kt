@@ -39,6 +39,8 @@ import net.stefanfuchs.jslt.intellij.language.JsltFileType
 import net.stefanfuchs.jslt.intellij.language.ai.JsltAiPromptBuilder
 import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
 import net.stefanfuchs.jslt.intellij.language.execution.JsltRunner
+import net.stefanfuchs.jslt.intellij.language.spi.JsltPreviewActionProvider
+import net.stefanfuchs.jslt.intellij.language.spi.JsltPreviewContext
 import java.awt.BorderLayout
 import java.awt.Cursor
 import java.awt.datatransfer.StringSelection
@@ -246,6 +248,12 @@ class JsltPreviewPanel(
                 override fun getActionUpdateThread() = ActionUpdateThread.BGT
                 override fun actionPerformed(e: AnActionEvent) = copyAiPrompt()
             })
+            val extraActions = JsltPreviewActionProvider.EP_NAME.extensionList
+                .flatMap { it.createActions(createPreviewContext()) }
+            if (extraActions.isNotEmpty()) {
+                addSeparator()
+                extraActions.forEach { add(it) }
+            }
             addSeparator()
             add(object : AnAction("JSLT Settings", "Configure external variables and custom functions", AllIcons.General.Settings), DumbAware {
                 override fun getActionUpdateThread() = ActionUpdateThread.BGT
@@ -414,6 +422,29 @@ class JsltPreviewPanel(
         statusLabel.icon = AllIcons.General.InspectionsOK
         statusLabel.foreground = JBColor.namedColor("Label.foreground", JBColor.foreground())
         statusLabel.text = "Copied AI prompt to clipboard"
+    }
+
+    private fun createPreviewContext(): JsltPreviewContext = object : JsltPreviewContext {
+        override val project: Project get() = this@JsltPreviewPanel.project
+        override fun getCurrentJsltFile(): VirtualFile? = currentJsltFile
+        override fun getInputJson(): String = jsonInputEditor.text
+        override fun getExternalVarsJson(): String = externalVarsEditor.text
+        override fun setExternalVarsJson(json: String) {
+            externalVarsEditor.text = json
+            currentJsltFile?.let { settings.setExternalVarsJson(it.path, json) }
+        }
+        override fun getExpectedJson(): String = expectedOutputEditor.text
+        override fun isExperimentalEnabled(): Boolean = settings.enableExperimentalModule
+        override fun setStatus(icon: javax.swing.Icon, message: String, isError: Boolean) {
+            statusLabel.icon = icon
+            statusLabel.foreground = if (isError) {
+                JBColor.namedColor("Label.errorForeground", JBColor.RED)
+            } else {
+                JBColor.namedColor("Label.foreground", JBColor.foreground())
+            }
+            statusLabel.text = message
+        }
+        override fun scheduleRun() = this@JsltPreviewPanel.scheduleRun()
     }
 
     override fun dispose() {

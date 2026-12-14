@@ -10,6 +10,7 @@ import com.schibsted.spt.data.jslt.JsltException
 import com.schibsted.spt.data.jslt.Parser
 import com.schibsted.spt.data.jslt.ResourceResolver
 import com.schibsted.spt.data.jslt.impl.ExperimentalModule
+import net.stefanfuchs.jslt.intellij.language.spi.JsltCustomFunctionProvider
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.io.File
@@ -57,6 +58,13 @@ object JsltRunner {
                         ExperimentalModule.URI to ExperimentalModule()
                     )
                 )
+            }
+            if (project != null) {
+                val extraFunctions = JsltCustomFunctionProvider.EP_NAME.extensionList
+                    .flatMap { it.getFunctions(project) }
+                if (extraFunctions.isNotEmpty()) {
+                    parser = parser.withFunctions(extraFunctions)
+                }
             }
             val expr = parser.compile()
             val inputNode = objectMapper.readTree(jsonText)
