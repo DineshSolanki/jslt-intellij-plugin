@@ -5,7 +5,7 @@
 
     <description><![CDATA[
     <p>
-      <b>JSLT Studio</b> provides full-featured IDE support for
+      <b>JSLT Language Support</b> provides full-featured IDE support for
       <a href="https://github.com/schibsted/jslt">Schibsted JSLT</a> (<b>v0.2.0</b> / Jackson 3),
       a query and transformation language for JSON.
     </p>
