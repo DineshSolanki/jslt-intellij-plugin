@@ -36,6 +36,7 @@ import com.intellij.ui.content.ContentFactory
 import com.intellij.util.Alarm
 import com.intellij.util.ui.JBUI
 import net.stefanfuchs.jslt.intellij.language.JsltFileType
+import net.stefanfuchs.jslt.intellij.language.ai.JsltAiPromptBuilder
 import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
 import net.stefanfuchs.jslt.intellij.language.execution.JsltRunner
 import java.awt.BorderLayout
@@ -91,6 +92,7 @@ class JsltPreviewPanel(
     )
 
     private var currentJsltFile: VirtualFile? = null
+    private var lastErrorMessage: String? = null
 
     init {
         Disposer.register(parentDisposable, this)
@@ -240,6 +242,10 @@ class JsltPreviewPanel(
                 override fun getActionUpdateThread() = ActionUpdateThread.BGT
                 override fun actionPerformed(e: AnActionEvent) = copyJUnitTest()
             })
+            add(object : AnAction("Copy AI Prompt", "Copy a structured JSLT prompt for AI assistants", AllIcons.Actions.IntentionBulb), DumbAware {
+                override fun getActionUpdateThread() = ActionUpdateThread.BGT
+                override fun actionPerformed(e: AnActionEvent) = copyAiPrompt()
+            })
             addSeparator()
             add(object : AnAction("JSLT Settings", "Configure external variables and custom functions", AllIcons.General.Settings), DumbAware {
                 override fun getActionUpdateThread() = ActionUpdateThread.BGT
@@ -321,6 +327,7 @@ class JsltPreviewPanel(
                 if (project.isDisposed) return@invokeLater
                 when (result) {
                     is JsltRunner.ExecutionResult.Success -> {
+                        lastErrorMessage = null
                         jsonOutputEditor.text = result.formattedJson
                         timingLabel.text = "${result.elapsedMs} ms"
                         statusLabel.icon = AllIcons.General.InspectionsOK
@@ -328,6 +335,7 @@ class JsltPreviewPanel(
                         statusLabel.text = "${jsltFile.name} — OK"
                     }
                     is JsltRunner.ExecutionResult.Failure -> {
+                        lastErrorMessage = "${result.errorType}: ${result.message}"
                         timingLabel.text = ""
                         statusLabel.icon = AllIcons.General.Error
                         statusLabel.foreground = JBColor.namedColor("Label.errorForeground", JBColor.RED)
@@ -385,6 +393,27 @@ class JsltPreviewPanel(
         statusLabel.icon = AllIcons.General.InspectionsOK
         statusLabel.foreground = JBColor.namedColor("Label.foreground", JBColor.foreground())
         statusLabel.text = "Copied JUnit test case to clipboard"
+    }
+
+    private fun copyAiPrompt() {
+        val jsltFile = currentJsltFile
+        val jsltText = if (jsltFile != null) {
+            FileDocumentManager.getInstance().getDocument(jsltFile)?.text
+                ?: String(jsltFile.contentsToByteArray(), StandardCharsets.UTF_8)
+        } else ""
+
+        val prompt = JsltAiPromptBuilder.buildPrompt(
+            jsltText = jsltText,
+            inputJson = jsonInputEditor.text,
+            externalVarsJson = externalVarsEditor.text,
+            expectedOutputJson = expectedOutputEditor.text,
+            lastError = lastErrorMessage
+        )
+
+        CopyPasteManager.getInstance().setContents(StringSelection(prompt))
+        statusLabel.icon = AllIcons.General.InspectionsOK
+        statusLabel.foreground = JBColor.namedColor("Label.foreground", JBColor.foreground())
+        statusLabel.text = "Copied AI prompt to clipboard"
     }
 
     override fun dispose() {

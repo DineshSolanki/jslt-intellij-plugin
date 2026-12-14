@@ -43,6 +43,16 @@
       <li><b>Language Injection:</b> Highlights and edits JSLT inside <b>YAML</b> (<code>&gt;</code>), <b>Java</b> (<code>"</code> / <code>"""</code>), <b>Kotlin</b> (<code>"""</code>, K2-ready), and <b>Scala</b> (<code>"""</code>) strings starting with <code>// JSLT</code>.</li>
       <li><b>Editing &amp; Refactoring:</b> Syntax highlighting, rename refactoring, Code Outline, Go to Declaration, Find Usages, code folding, brace matching, and configurable code formatting (<code>Ctrl+Alt+L</code>).</li>
     </ul>
+
+    <h2>Resources</h2>
+    <ul>
+      <li><a href="https://github.com/DineshSolanki/jslt-intellij-plugin">Source Code</a></li>
+      <li><a href="https://github.com/DineshSolanki/jslt-intellij-plugin/issues">Issue Tracker</a></li>
+      <li><a href="https://github.com/DineshSolanki/jslt-intellij-plugin#readme">Documentation</a></li>
+      <li><a href="https://www.apache.org/licenses/LICENSE-2.0">License (Apache 2.0)</a></li>
+      <li><a href="https://github.com/schibsted/jslt/blob/master/tutorial.md">JSLT Language Tutorial</a></li>
+      <li><a href="https://github.com/schibsted/jslt/blob/master/functions.md">JSLT Function Reference</a></li>
+    </ul>
     ]]></description>
 
     <change-notes>
