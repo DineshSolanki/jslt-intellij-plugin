@@ -1,25 +1,26 @@
 <div align="center">
 
-<img src="src/main/resources/META-INF/pluginIcon.svg" alt="JSLT Studio Icon" width="72" height="72" />
+<img src="src/main/resources/META-INF/pluginIcon.svg" alt="JSLT Language Support Icon" width="72" height="72" />
 
-# JSLT Studio
+# JSLT Language Support
 
 **First-class [Schibsted JSLT](https://github.com/schibsted/jslt) (`0.2.0` / Jackson 3) tooling for JetBrains IDEs.**  
 Live preview, context-aware JSON IntelliSense, external runtime variables, `classpath:` imports, gotcha inspections, and multi-language injection.
 
 [![CI](https://github.com/DineshSolanki/jslt-intellij-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/DineshSolanki/jslt-intellij-plugin/actions/workflows/ci.yml)
+[![JetBrains Marketplace](https://img.shields.io/jetbrains/plugin/v/19257-jslt-language-support?label=Marketplace&color=087cfa)](https://plugins.jetbrains.com/plugin/19257-jslt-language-support)
 [![Website](https://img.shields.io/badge/docs-GitHub%20Pages-7c5cff)](https://dineshsolanki.github.io/jslt-intellij-plugin/)
 [![JSLT](https://img.shields.io/badge/JSLT-0.2.0%20(Jackson%203)-21d789)](https://github.com/schibsted/jslt/releases/tag/0.2.0)
-[![IntelliJ](https://img.shields.io/badge/IntelliJ-2025.1%2B-000000?logo=intellijidea)](https://plugins.jetbrains.com/)
+[![IntelliJ](https://img.shields.io/badge/IntelliJ-2025.1%2B-000000?logo=intellijidea)](https://plugins.jetbrains.com/plugin/19257-jslt-language-support)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Website](https://dineshsolanki.github.io/jslt-intellij-plugin/) • [Screenshots](#-screenshots) • [Features](#-features) • [Shortcuts & Templates](#-shortcuts--templates) • [Install](#-installation)
+[Marketplace](https://plugins.jetbrains.com/plugin/19257-jslt-language-support) • [Website](https://dineshsolanki.github.io/jslt-intellij-plugin/) • [Screenshots](#-screenshots) • [Features](#-features) • [Shortcuts & Templates](#-shortcuts--templates) • [Install](#-installation)
 
 </div>
 
 ---
 
-## ✨ Why JSLT Studio?
+## ✨ Why JSLT Language Support?
 
 | Capability | What You Get |
 | :--- | :--- |
@@ -111,11 +112,14 @@ Live preview, context-aware JSON IntelliSense, external runtime variables, `clas
 
 ## 📦 Installation
 
-### Option 1: From GitHub Releases
+### Option 1: From JetBrains Marketplace (Recommended)
+1. Open **Settings → Plugins → Marketplace** in your JetBrains IDE and search for **JSLT Language Support** — or install directly from [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/19257-jslt-language-support).
+
+### Option 2: From GitHub Releases
 1. Download the latest `.zip` from [**Releases**](https://github.com/DineshSolanki/jslt-intellij-plugin/releases).
 2. In your JetBrains IDE, open **Settings → Plugins → ⚙ → Install Plugin from Disk...** and select the `.zip`.
 
-### Option 2: Build from Source (JDK 21)
+### Option 3: Build from Source (JDK 21)
 ```bash
 git clone https://github.com/DineshSolanki/jslt-intellij-plugin.git
 cd jslt-intellij-plugin
@@ -130,4 +134,4 @@ The distributable plugin ZIP is generated in `build/distributions/`.
 ## 📄 License & Attribution
 
 Licensed under the [MIT License](LICENSE).  
-**JSLT Studio** is maintained by [@DineshSolanki](https://github.com/DineshSolanki) as an actively developed fork of [`fuchsst/jslt-intellij-plugin`](https://github.com/fuchsst/jslt-intellij-plugin).
+Originally created by [Stefan Fuchs](https://github.com/fuchsst) ([`fuchsst/jslt-intellij-plugin`](https://github.com/fuchsst/jslt-intellij-plugin)); actively maintained and extended by [@DineshSolanki](https://github.com/DineshSolanki).
