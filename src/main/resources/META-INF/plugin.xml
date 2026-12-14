@@ -64,6 +64,10 @@
     <depends optional="true" config-file="jslt-kotlin.xml">org.jetbrains.kotlin</depends>
     <depends optional="true" config-file="jslt-scala.xml">org.intellij.scala</depends>
 
+    <extensions defaultExtensionNs="org.jetbrains.kotlin">
+        <supportsKotlinPluginMode supportsK2="true"/>
+    </extensions>
+
     <extensions defaultExtensionNs="com.intellij">
         <fileType
                 language="JSLT"
