@@ -33,7 +33,6 @@ import com.intellij.ui.JBColor
 import com.intellij.ui.LanguageTextField
 import com.intellij.ui.OnePixelSplitter
 import com.intellij.ui.components.JBLabel
-import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTabbedPane
 import com.intellij.ui.content.ContentFactory
 import com.intellij.util.Alarm
@@ -42,13 +41,16 @@ import net.stefanfuchs.jslt.intellij.language.JsltFileType
 import net.stefanfuchs.jslt.intellij.language.execution.JsltExecutionSettings
 import net.stefanfuchs.jslt.intellij.language.execution.JsltRunner
 import java.awt.BorderLayout
+import java.awt.Cursor
 import java.awt.datatransfer.StringSelection
+import java.awt.event.MouseAdapter
+import java.awt.event.MouseEvent
 import java.nio.charset.StandardCharsets
 import javax.swing.JPanel
 
 /**
  * Dockable Tool Window built with native IntelliJ New UI components:
- * SimpleToolWindowPanel, ActionToolbar, OnePixelSplitter, and JBTabbedPane.
+ * SimpleToolWindowPanel, ActionToolbar, OnePixelSplitter, JBTabbedPane, and line-numbered editors.
  */
 class JsltPreviewToolWindowFactory : ToolWindowFactory, DumbAware {
 
@@ -71,13 +73,24 @@ class JsltPreviewPanel(
     private val statusLabel = JBLabel("Open a .jslt file to preview", AllIcons.General.Information, JBLabel.LEFT).apply {
         border = JBUI.Borders.empty(4, 8)
     }
-
-    private val jsonInputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "{}", false)
-    private val externalVarsEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "{}", false)
-    private val expectedOutputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "", false)
-    private val jsonOutputEditor = LanguageTextField(JsonFileType.INSTANCE.language, project, "", false).apply {
-        isViewer = true
+    private val timingLabel = JBLabel("").apply {
+        border = JBUI.Borders.empty(4, 8)
+        foreground = JBColor.namedColor("Label.infoForeground", JBColor.GRAY)
     }
+
+    private val jsonInputEditor = JsltEditorUiUtil.configureEditor(
+        LanguageTextField(JsonFileType.INSTANCE.language, project, "{}", false)
+    )
+    private val externalVarsEditor = JsltEditorUiUtil.configureEditor(
+        LanguageTextField(JsonFileType.INSTANCE.language, project, "{}", false)
+    )
+    private val expectedOutputEditor = JsltEditorUiUtil.configureEditor(
+        LanguageTextField(JsonFileType.INSTANCE.language, project, "", false)
+    )
+    private val jsonOutputEditor = JsltEditorUiUtil.configureEditor(
+        LanguageTextField(JsonFileType.INSTANCE.language, project, "", false),
+        viewer = true
+    )
 
     private var currentJsltFile: VirtualFile? = null
 
@@ -98,23 +111,46 @@ class JsltPreviewPanel(
             }
         })
 
-        // Native IntelliJ ActionToolbar
         toolbar = createToolbarPanel()
 
         val inputTabs = JBTabbedPane().apply {
             tabComponentInsets = JBUI.emptyInsets()
-            addTab("JSON Input", JBScrollPane(jsonInputEditor).apply { border = JBUI.Borders.empty() })
-            addTab("External Vars", JBScrollPane(externalVarsEditor).apply { border = JBUI.Borders.empty() })
-            addTab("Expected Output", JBScrollPane(expectedOutputEditor).apply { border = JBUI.Borders.empty() })
+            addTab("JSON Input", jsonInputEditor)
+            addTab("External Vars", externalVarsEditor)
+            addTab("Expected Output", expectedOutputEditor)
         }
 
-        val outputHeader = JBLabel("Output JSON").apply {
+        val copyOutputIcon = JBLabel("Copy", AllIcons.Actions.Copy, JBLabel.RIGHT).apply {
             border = JBUI.Borders.empty(4, 8)
-            foreground = JBColor.namedColor("Label.infoForeground", JBColor.GRAY)
+            foreground = JBColor.namedColor("Link.activeForeground", JBColor.BLUE)
+            cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+            toolTipText = "Copy JSON output to clipboard"
+            addMouseListener(object : MouseAdapter() {
+                override fun mouseClicked(e: MouseEvent?) {
+                    CopyPasteManager.getInstance().setContents(StringSelection(jsonOutputEditor.text))
+                    statusLabel.icon = AllIcons.General.InspectionsOK
+                    statusLabel.foreground = JBColor.namedColor("Label.foreground", JBColor.foreground())
+                    statusLabel.text = "Copied JSON output to clipboard"
+                }
+            })
         }
+
+        val outputHeader = JPanel(BorderLayout()).apply {
+            border = JBUI.Borders.customLineBottom(JBColor.border())
+            add(JBLabel("Output JSON").apply {
+                border = JBUI.Borders.empty(5, 8)
+                foreground = JBColor.namedColor("Label.infoForeground", JBColor.GRAY)
+            }, BorderLayout.WEST)
+            add(JPanel(BorderLayout()).apply {
+                isOpaque = false
+                add(timingLabel, BorderLayout.WEST)
+                add(copyOutputIcon, BorderLayout.EAST)
+            }, BorderLayout.EAST)
+        }
+
         val outputPanel = JPanel(BorderLayout()).apply {
             add(outputHeader, BorderLayout.NORTH)
-            add(JBScrollPane(jsonOutputEditor).apply { border = JBUI.Borders.empty() }, BorderLayout.CENTER)
+            add(jsonOutputEditor, BorderLayout.CENTER)
         }
 
         val splitter = OnePixelSplitter(true, "jslt.preview.splitter", 0.48f).apply {
@@ -133,7 +169,6 @@ class JsltPreviewPanel(
         }
         setContent(centerPanel)
 
-        // Listen for active editor changes
         project.messageBus.connect(this).subscribe(
             FileEditorManagerListener.FILE_EDITOR_MANAGER,
             object : FileEditorManagerListener {
@@ -146,7 +181,6 @@ class JsltPreviewPanel(
             }
         )
 
-        // Listen for edits in open JSLT, JSON input, External Vars, or Expected Output
         EditorFactory.getInstance().eventMulticaster.addDocumentListener(
             object : DocumentListener {
                 override fun documentChanged(event: DocumentEvent) {
@@ -191,7 +225,7 @@ class JsltPreviewPanel(
                     if (state) scheduleRun()
                 }
             })
-            add(object : ToggleAction("Experimental (group-by)", "Enable JSLT ExperimentalModule", AllIcons.Nodes.Function), DumbAware {
+            add(object : ToggleAction("Experimental (group-by)", "Enable JSLT ExperimentalModule", AllIcons.Actions.Lightning), DumbAware {
                 override fun getActionUpdateThread() = ActionUpdateThread.BGT
                 override fun isSelected(e: AnActionEvent) = settings.enableExperimentalModule
                 override fun setSelected(e: AnActionEvent, state: Boolean) {
@@ -221,12 +255,13 @@ class JsltPreviewPanel(
         actionToolbar.targetComponent = this
 
         val filePickerPanel = JPanel(BorderLayout(JBUI.scale(6), 0)).apply {
-            border = JBUI.Borders.empty(2, 6, 4, 6)
+            border = JBUI.Borders.empty(2, 8, 4, 8)
             add(JBLabel("Input JSON:"), BorderLayout.WEST)
             add(jsonPathField, BorderLayout.CENTER)
         }
 
         return JPanel(BorderLayout()).apply {
+            border = JBUI.Borders.customLineBottom(JBColor.border())
             add(actionToolbar.component, BorderLayout.NORTH)
             add(filePickerPanel, BorderLayout.SOUTH)
         }
@@ -256,8 +291,8 @@ class JsltPreviewPanel(
 
     private fun loadJsonFile(vf: VirtualFile) {
         try {
-            val content = String(vf.contentsToByteArray(), StandardCharsets.UTF_8)
-            jsonInputEditor.text = content
+            val cached = FileDocumentManager.getInstance().getCachedDocument(vf)
+            jsonInputEditor.text = cached?.text ?: String(vf.contentsToByteArray(), StandardCharsets.UTF_8)
         } catch (_: Exception) {
             // Keep existing inline text if file read fails
         }
@@ -265,7 +300,7 @@ class JsltPreviewPanel(
 
     private fun scheduleRun() {
         alarm.cancelAllRequests()
-        alarm.addRequest({ runNow() }, 300)
+        alarm.addRequest({ runNow() }, 150)
     }
 
     fun runNow() {
@@ -290,11 +325,13 @@ class JsltPreviewPanel(
                 when (result) {
                     is JsltRunner.ExecutionResult.Success -> {
                         jsonOutputEditor.text = result.formattedJson
+                        timingLabel.text = "${result.elapsedMs} ms"
                         statusLabel.icon = AllIcons.General.InspectionsOK
                         statusLabel.foreground = JBColor.namedColor("Label.foreground", JBColor.foreground())
-                        statusLabel.text = "${jsltFile.name} — OK (${result.elapsedMs} ms)"
+                        statusLabel.text = "${jsltFile.name} — OK"
                     }
                     is JsltRunner.ExecutionResult.Failure -> {
+                        timingLabel.text = ""
                         statusLabel.icon = AllIcons.General.Error
                         statusLabel.foreground = JBColor.namedColor("Label.errorForeground", JBColor.RED)
                         statusLabel.text = "${result.errorType}: ${result.message}"

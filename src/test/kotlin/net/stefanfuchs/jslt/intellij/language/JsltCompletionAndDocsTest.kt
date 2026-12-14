@@ -98,8 +98,16 @@ class JsltCompletionAndDocsTest : BasePlatformTestCase() {
             "builtin_doc.jslt",
             """{"v": form<caret>at-time(now(), "yyyy")}"""
         )
+        val provider = JsltDocumentationProvider()
         val elementAtCaret = myFixture.file.findElementAt(myFixture.caretOffset)
-        val doc = JsltDocumentationProvider().generateDoc(elementAtCaret, elementAtCaret)
+        val customTarget = provider.getCustomDocumentationElement(
+            myFixture.editor,
+            myFixture.file,
+            elementAtCaret,
+            myFixture.caretOffset
+        )
+        assertNotNull(customTarget)
+        val doc = provider.generateDoc(customTarget, elementAtCaret)
         assertNotNull(doc)
         assertTrue(doc!!.contains("format-time"))
         assertTrue(doc.contains("Time (built-in)"))
