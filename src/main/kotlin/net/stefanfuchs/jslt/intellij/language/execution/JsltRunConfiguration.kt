@@ -11,8 +11,8 @@ import com.intellij.execution.ui.ConsoleView
 import com.intellij.execution.ui.ConsoleViewContentType
 import com.intellij.icons.AllIcons
 import com.intellij.json.JsonFileType
+import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
-import com.intellij.openapi.ui.TextBrowseFolderListener
 import com.intellij.openapi.options.SettingsEditor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
@@ -150,20 +150,20 @@ class JsltSettingsEditor(private val project: Project) : SettingsEditor<JsltRunC
     private val experimentalCheckBox = JBCheckBox("Enable ExperimentalModule (group-by)")
 
     init {
-        jsltField.addBrowseFolderListener(
-            TextBrowseFolderListener(
-                FileChooserDescriptorFactory.createSingleFileDescriptor(JsltFileType.INSTANCE)
-                    .withTitle("Select JSLT File"),
-                project
-            )
-        )
-        jsonField.addBrowseFolderListener(
-            TextBrowseFolderListener(
-                FileChooserDescriptorFactory.createSingleFileDescriptor(JsonFileType.INSTANCE)
-                    .withTitle("Select JSON Input File"),
-                project
-            )
-        )
+        val jsltDescriptor = FileChooserDescriptorFactory.createSingleFileDescriptor(JsltFileType.INSTANCE)
+            .withTitle("Select JSLT File")
+        jsltField.addActionListener {
+            FileChooser.chooseFile(jsltDescriptor, project, null) { chosenFile ->
+                jsltField.text = chosenFile.presentableUrl
+            }
+        }
+        val jsonDescriptor = FileChooserDescriptorFactory.createSingleFileDescriptor(JsonFileType.INSTANCE)
+            .withTitle("Select JSON Input File")
+        jsonField.addActionListener {
+            FileChooser.chooseFile(jsonDescriptor, project, null) { chosenFile ->
+                jsonField.text = chosenFile.presentableUrl
+            }
+        }
     }
 
     override fun resetEditorFrom(s: JsltRunConfiguration) {

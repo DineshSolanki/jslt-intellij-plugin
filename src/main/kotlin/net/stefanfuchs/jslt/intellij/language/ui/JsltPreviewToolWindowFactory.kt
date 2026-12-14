@@ -11,6 +11,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
+import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
@@ -21,12 +22,9 @@ import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.SimpleToolWindowPanel
-import com.intellij.openapi.ui.TextBrowseFolderListener
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.util.Disposer
-import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.openapi.vfs.ex.temp.TempFileSystem
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.ui.JBColor
@@ -100,16 +98,16 @@ class JsltPreviewPanel(
         val jsonDescriptor = FileChooserDescriptorFactory.createSingleFileDescriptor(JsonFileType.INSTANCE)
             .withTitle("Select Sample JSON Input")
             .withDescription("Choose a JSON file to pair with the active JSLT file")
-        jsonPathField.addBrowseFolderListener(object : TextBrowseFolderListener(jsonDescriptor, project) {
-            override fun onFileChosen(chosenFile: VirtualFile) {
-                super.onFileChosen(chosenFile)
+        jsonPathField.addActionListener {
+            FileChooser.chooseFile(jsonDescriptor, project, null) { chosenFile ->
+                jsonPathField.text = chosenFile.presentableUrl
                 loadJsonFile(chosenFile)
                 currentJsltFile?.let { jsltVf ->
                     settings.setPairedJsonPath(jsltVf.path, chosenFile.path)
                 }
                 scheduleRun()
             }
-        })
+        }
 
         toolbar = createToolbarPanel()
 
@@ -272,8 +270,7 @@ class JsltPreviewPanel(
         val pairedPath = settings.getPairedJsonPath(jsltFile.path)
         if (!pairedPath.isNullOrBlank()) {
             jsonPathField.text = pairedPath
-            val vf = LocalFileSystem.getInstance().findFileByPath(pairedPath)
-                ?: TempFileSystem.getInstance().findFileByPath(pairedPath)
+            val vf = JsltRunner.findVirtualFile(pairedPath)
             vf?.let { loadJsonFile(it) }
         } else {
             jsonPathField.text = ""

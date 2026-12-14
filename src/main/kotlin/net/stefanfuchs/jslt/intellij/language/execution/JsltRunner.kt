@@ -5,7 +5,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootManager
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.openapi.vfs.ex.temp.TempFileSystem
+import com.intellij.openapi.vfs.VirtualFileManager
 import com.schibsted.spt.data.jslt.JsltException
 import com.schibsted.spt.data.jslt.Parser
 import com.schibsted.spt.data.jslt.ResourceResolver
@@ -163,8 +163,7 @@ object JsltRunner {
     private fun resolveSampleJsonRoot(settings: JsltExecutionSettings, jsltFile: VirtualFile): JsonNode? {
         val pairedPath = settings.getPairedJsonPath(jsltFile.path)
         if (!pairedPath.isNullOrBlank()) {
-            val vf = LocalFileSystem.getInstance().findFileByPath(pairedPath)
-                ?: TempFileSystem.getInstance().findFileByPath(pairedPath)
+            val vf = findVirtualFile(pairedPath)
             if (vf != null) {
                 parseJsonVirtualFile(vf)?.let { return it }
             }
@@ -238,10 +237,13 @@ object JsltRunner {
      * Reads the paired JSON file (if any) and returns field names at the given dot-separated path.
      */
     fun getJsonKeysAtPath(jsonFilePath: String, pathSegments: List<String>): List<String> {
-        val vf = LocalFileSystem.getInstance().findFileByPath(jsonFilePath)
-            ?: TempFileSystem.getInstance().findFileByPath(jsonFilePath)
-            ?: return emptyList()
+        val vf = findVirtualFile(jsonFilePath) ?: return emptyList()
         return getJsonKeysAtPath(vf, pathSegments)
+    }
+
+    internal fun findVirtualFile(path: String): VirtualFile? {
+        return LocalFileSystem.getInstance().findFileByPath(path)
+            ?: VirtualFileManager.getInstance().findFileByUrl("temp://$path")
     }
 
     fun getJsonKeysAtPath(vf: VirtualFile, pathSegments: List<String>): List<String> {

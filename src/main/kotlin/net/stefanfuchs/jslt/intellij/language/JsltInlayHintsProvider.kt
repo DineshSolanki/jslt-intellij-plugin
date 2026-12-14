@@ -1,62 +1,43 @@
-@file:Suppress("UnstableApiUsage")
-
 package net.stefanfuchs.jslt.intellij.language
 
-import com.intellij.codeInsight.hints.*
+import com.intellij.codeInsight.hints.declarative.HintFormat
+import com.intellij.codeInsight.hints.declarative.InlayHintsCollector
+import com.intellij.codeInsight.hints.declarative.InlayHintsProvider
+import com.intellij.codeInsight.hints.declarative.InlayTreeSink
+import com.intellij.codeInsight.hints.declarative.InlineInlayPosition
+import com.intellij.codeInsight.hints.declarative.SharedBypassCollector
 import com.intellij.openapi.editor.Editor
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import net.stefanfuchs.jslt.intellij.language.psi.JsltFunctionCall
 import net.stefanfuchs.jslt.intellij.language.psi.JsltFunctionDecl
 import net.stefanfuchs.jslt.intellij.language.psi.JsltFunctionDeclNameDecl
-import javax.swing.JComponent
-import javax.swing.JPanel
 
 /**
- * Displays parameter name inlay hints at JSLT function call sites.
+ * Displays parameter name inlay hints at JSLT function call sites using the declarative inlay API.
  */
-class JsltInlayHintsProvider : InlayHintsProvider<NoSettings> {
+class JsltInlayHintsProvider : InlayHintsProvider {
 
-    override val key: SettingsKey<NoSettings> = SettingsKey("jslt.parameter.hints")
-    override val name: String = "Parameter names"
-    override val previewText: String = """
-        def greet(name, greeting)
-          ${'$'}greeting + ", " + ${'$'}name
-
-        {
-          "msg": greet("World", "Hello"),
-          "parts": split("a,b,c", ",")
-        }
-    """.trimIndent()
-
-    override fun createSettings(): NoSettings = NoSettings()
-
-    override fun createConfigurable(settings: NoSettings): ImmediateConfigurable = object : ImmediateConfigurable {
-        override fun createComponent(listener: ChangeListener): JComponent = JPanel()
-    }
-
-    override fun getCollectorFor(
-        file: PsiFile,
-        editor: Editor,
-        settings: NoSettings,
-        sink: InlayHintsSink
-    ): InlayHintsCollector {
-        return object : FactoryInlayHintsCollector(editor) {
-            override fun collect(element: PsiElement, editor: Editor, sink: InlayHintsSink): Boolean {
-                if (element !is JsltFunctionCall) return true
+    override fun createCollector(file: PsiFile, editor: Editor): InlayHintsCollector {
+        return object : SharedBypassCollector {
+            override fun collectFromElement(element: PsiElement, sink: InlayTreeSink) {
+                if (element !is JsltFunctionCall) return
 
                 val args = element.exprList
-                if (args.isEmpty()) return true
+                if (args.isEmpty()) return
 
-                val paramNames = resolveParamNames(element) ?: return true
+                val paramNames = resolveParamNames(element) ?: return
                 args.forEachIndexed { index, argExpr ->
                     val paramName = paramNames.getOrNull(index) ?: return@forEachIndexed
                     // Skip redundant hints when argument is already $paramName
                     if (argExpr.text == "$$paramName") return@forEachIndexed
-                    val presentation = factory.roundWithBackground(factory.smallText("$paramName:"))
-                    sink.addInlineElement(argExpr.textRange.startOffset, false, presentation, false)
+                    sink.addPresentation(
+                        InlineInlayPosition(argExpr.textRange.startOffset, relatedToPrevious = false),
+                        hintFormat = HintFormat.default
+                    ) {
+                        text("$paramName:")
+                    }
                 }
-                return true
             }
         }
     }

@@ -130,9 +130,15 @@
         <codeInsight.parameterInfo
                 language="JSLT"
                 implementationClass="net.stefanfuchs.jslt.intellij.language.JsltParameterInfoHandler"/>
-        <codeInsight.inlayProvider
+        <codeInsight.declarativeInlayProvider
+                providerId="jslt.parameter.hints"
                 language="JSLT"
-                implementationClass="net.stefanfuchs.jslt.intellij.language.JsltInlayHintsProvider"/>
+                implementationClass="net.stefanfuchs.jslt.intellij.language.JsltInlayHintsProvider"
+                group="PARAMETERS_GROUP"
+                bundle="messages.JsltBundle"
+                nameKey="jslt.inlay.parameter.hints.name"
+                descriptionKey="jslt.inlay.parameter.hints.description"
+                isEnabledByDefault="true"/>
         <defaultLiveTemplates file="/liveTemplates/Jslt.xml"/>
         <liveTemplateContext
                 contextId="JSLT"
