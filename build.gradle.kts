@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "io.github.dineshsolanki.jslt.studio"
-version = "2.1.0"
+version = "1.0.0"
 
 repositories {
     mavenCentral()
@@ -137,7 +137,7 @@ tasks {
         changeNotes.set(
             """
             <ul>
-                <li>Rebranded as JSLT Studio (maintained fork)</li>
+                <li>Initial release of JSLT Studio (forked from jslt-intellij-plugin)</li>
                 <li>Upgraded runtime to JSLT 0.2.0 (Jackson 3)</li>
                 <li>Added dockable JSLT Preview tool window, External Vars, Diff view, Copy JUnit 5 Test, Run Configurations, and gutter run icons</li>
                 <li>Added context-aware JSON IntelliSense, Quick Documentation, Parameter Info, Inlay Hints, and classpath import resolution</li>
