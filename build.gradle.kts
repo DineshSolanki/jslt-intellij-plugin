@@ -110,6 +110,14 @@ tasks {
         enabled = false
     }
 
+    prepareJarSearchableOptions {
+        enabled = false
+    }
+
+    jarSearchableOptions {
+        enabled = false
+    }
+
     named("instrumentCode") {
         enabled = false
     }
