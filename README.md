@@ -1,73 +1,133 @@
-# JSLT Studio (IntelliJ Plugin)
+<div align="center">
+
+<img src="src/main/resources/META-INF/pluginIcon.svg" alt="JSLT Studio Icon" width="72" height="72" />
+
+# JSLT Studio
+
+**First-class [Schibsted JSLT](https://github.com/schibsted/jslt) (`0.2.0` / Jackson 3) tooling for JetBrains IDEs.**  
+Live preview, context-aware JSON IntelliSense, external runtime variables, `classpath:` imports, gotcha inspections, and multi-language injection.
 
 [![CI](https://github.com/DineshSolanki/jslt-intellij-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/DineshSolanki/jslt-intellij-plugin/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/badge/docs-GitHub%20Pages-7c5cff)](https://dineshsolanki.github.io/jslt-intellij-plugin/)
+[![JSLT](https://img.shields.io/badge/JSLT-0.2.0%20(Jackson%203)-21d789)](https://github.com/schibsted/jslt/releases/tag/0.2.0)
+[![IntelliJ](https://img.shields.io/badge/IntelliJ-2025.1%2B-000000?logo=intellijidea)](https://plugins.jetbrains.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Full-featured JetBrains IDE plugin for [Schibsted JSLT](https://github.com/schibsted/jslt) (**v0.2.0** / Jackson 3) — a complete query and transformation language for JSON.
+[Website](https://dineshsolanki.github.io/jslt-intellij-plugin/) • [Screenshots](#-screenshots) • [Features](#-features) • [Shortcuts & Templates](#-shortcuts--templates) • [Install](#-installation)
 
-> **Maintained Fork:** This repository (`DineshSolanki/jslt-intellij-plugin`) is the actively maintained fork of [`fuchsst/jslt-intellij-plugin`](https://github.com/fuchsst/jslt-intellij-plugin).
-> **Website:** [dineshsolanki.github.io/jslt-intellij-plugin](https://dineshsolanki.github.io/jslt-intellij-plugin/)
-
----
-
-## Screenshots
-
-### Live Preview Tool Window (External Vars, Expected Output Diff & Experimental `group-by`)
-![JSLT Preview Tool Window](docs/screenshots/preview-tool-window.png)
-
-### JSLT Transformation Executor Dialog
-![JSLT Execution Dialog](docs/screenshots/execution-dialog.png)
-
-### Project Settings (External Variables, Apache Camel Preset & Custom Functions)
-![JSLT Settings Page](docs/screenshots/settings-page.png)
-
-### Run Configuration Editor
-![JSLT Run Configuration](docs/screenshots/run-configuration.png)
+</div>
 
 ---
 
-## Features
+## ✨ Why JSLT Studio?
 
-### Live Preview & Execution (JSLT 0.2.0)
-* **JSLT Preview Tool Window:** Dockable `SimpleToolWindowPanel` with native `ActionToolbar`, `OnePixelSplitter`, debounced auto-run, **JSON Input / External Vars / Expected Output** tabs, **Diff** view (`DiffManager`), **Copy JUnit 5 Test**, and **Experimental (`group-by`)** toggle.
-* **Relative & `classpath:` Import Resolution:** Executes multi-file JSLT transformations resolving both relative paths and `classpath:...` imports across project resource/source roots.
-* **Run Configurations & Gutter Icons:** Save `.jslt` + `.json` + External Vars pairs as IntelliJ Run Configurations or click the green ▶ gutter icon to run transformations.
-* **Context Menu Actions:** *"Execute JSLT Transformation"* and *"Execute JSLT With..."* (grouped by project directory).
+| Capability | What You Get |
+| :--- | :--- |
+| **Live Preview & Diff** | Dockable split-view tool window with `150 ms` auto-run, **External Vars**, **Expected Output Diff**, **Copy JUnit 5 Test**, and **Experimental (`group-by`)** toggle |
+| **JSON IntelliSense** | Auto-suggests `.field` keys with types & sample previews from **paired**, **inline Preview**, or **sibling `.json`** files — even inside `for` loops, `\|` pipes, `let` aliases, and `$extVar.` |
+| **Camel / NiFi / Spring Ready** | Resolves `classpath:...` imports across resource roots and supports runtime variables (`$headers`, `$exchange`, `$properties`, `$variables`) + custom Java functions |
+| **Gotcha Inspections** | Catches unescaped regex `\`, left-biased object `+` merges, variable shadowing, redundant `if`/`size`, arity mismatches, and circular imports |
+| **4-Language Injection** | Syntax highlighting & editing inside **YAML** (`>`), **Java** (`"` / `"""`), **Kotlin** (`"""`, K2-ready), and **Scala** (`"""`) strings starting with `// JSLT` |
 
-### Context-Aware Code Intelligence
-* **JSON IntelliSense:** Suggests `.field` keys with JSON types (`string`, `number`, `array[N]`, `object`) and sample value previews from **paired JSON files**, **inline Preview JSON**, or **sibling `.json` files** — including inside `[for (.orders) .<caret>]` loops, `.customer | .<caret>` pipes, `let` aliases, and `$extVar.<caret>` external variables.
-* **Smart Completion:** Keywords, 49+ built-in functions (plus `group-by`) with `()` auto-insertion, custom Java functions from Settings, user-defined `def` functions, and imported `alias:func` calls.
-* **Quick Documentation (`Ctrl+Q` / Hover):** Rich HTML docs for built-in functions (including common gotchas like `format-time` epoch seconds, `parse-time` UTC default, `fallback` with `0`/`false`, and `boolean` truthiness), `def` functions (with `//` doc comments), `let` variables, and parameters.
-* **Parameter Info (`Ctrl+P`) & Inlay Hints:** Active parameter highlighting and inline parameter name hints at call sites.
+---
 
-### Quick Fixes, Inspections, Templates & Refactoring
-* **Gotcha & Simplification Inspections (`Alt+Enter`):**
-  * Unescaped backslash (`\`) error in regex strings with **`Escape backslash ('\\')`** quick fix.
-  * Left-biased object `+` merge warning when two object literals share keys.
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td width="50%">
+      <strong>Live Preview Tool Window</strong><br/>
+      <sub>Split-view with JSON Input, External Vars, Expected Output Diff, Copy JUnit 5 Test &amp; Experimental <code>group-by</code>.</sub>
+      <br/><br/>
+      <img src="docs/screenshots/preview-tool-window.png" alt="JSLT Preview Tool Window" />
+    </td>
+    <td width="50%">
+      <strong>Transformation Executor Dialog</strong><br/>
+      <sub>Instant async execution on open/edit with line-numbered JSLT &amp; JSON editors.</sub>
+      <br/><br/>
+      <img src="docs/screenshots/execution-dialog.png" alt="JSLT Execution Dialog" />
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <strong>Project Settings (Kotlin UI DSL v2)</strong><br/>
+      <sub>Configure external runtime variables (Apache Camel preset), custom Java functions &amp; <code>ExperimentalModule</code>.</sub>
+      <br/><br/>
+      <img src="docs/screenshots/settings-page.png" alt="JSLT Settings Page" />
+    </td>
+    <td width="50%">
+      <strong>Run Configuration Editor</strong><br/>
+      <sub>Save JSLT + JSON + External Vars pairs as Run Configurations or run from the green ▶ gutter icon.</sub>
+      <br/><br/>
+      <img src="docs/screenshots/run-configuration.png" alt="JSLT Run Configuration" />
+    </td>
+  </tr>
+</table>
+
+---
+
+## 🚀 Features
+
+### 1. Live Preview, Run Configurations & Execution
+* **JSLT Preview Tool Window:** Native `SimpleToolWindowPanel` with `ActionToolbar`, `OnePixelSplitter`, **JSON Input / External Vars / Expected Output** tabs, one-click **Copy**, timing badge, and **Diff** against expected output.
+* **Relative & `classpath:` Imports:** Resolves both relative file paths and `classpath:...` across project resource/source roots.
+* **Run Configurations & Gutter Icons:** Save reusable `.jslt` + `.json` + External Vars configurations or click the ▶ gutter icon in any `.jslt` file.
+* **Context Menu Actions:** *"Execute JSLT Transformation"* and *"Execute JSLT With..."* (grouped by directory).
+
+### 2. Context-Aware Code Intelligence
+* **JSON Path Completion:** Suggests fields with JSON types (`string`, `number`, `array[N]`, `object`) and sample values inside root expressions, `[for (.orders) .<caret>]`, `.customer | .<caret>`, `let` aliases, and `$headers.<caret>`.
+* **Function & Keyword Completion:** Keywords, 49+ built-in functions (plus `group-by`) with `()` auto-insertion, custom Java functions, local `def` functions, and imported `alias:func` calls.
+* **Quick Documentation (`Ctrl+Q` / Hover):** Built-in docs with common JSLT gotchas (`format-time` epoch **seconds**, `parse-time` UTC default, `fallback` treating `0`/`false` as valid, `boolean` falsy values), plus `//` doc comments on `def` functions and `let` variables.
+* **Parameter Info (`Ctrl+P`) & Inlay Hints:** Active argument highlighting and inline parameter name hints at call sites.
+
+### 3. Gotcha Inspections, Quick Fixes & Refactoring
+* **Quick Fixes (`Alt+Enter`):**
+  * Escape regex backslashes (`\` → `\\`) with double-escaping explanation.
   * Simplify `if (cond) true else false` → `boolean(cond)` and `size(arr) == 0` → `not(arr)`.
-  * Variable shadowing warning in nested scopes.
-  * Remove unused variables/functions/imports, or create `let` / `def` stubs for undefined symbols.
-  * Circular import detection, arity checks, duplicate declarations/keys.
-* **Live Templates:** `let`, `def`, `for`, `forobj`, `ife`, `match`, `merge`, `omit`, `parent`, `nullsafe`, `pipe`, `tsms`.
-* **Postfix Completion:** `.for`, `.if`, `.size`, `.str`, `.fallback`, `.notnull`.
-* **New → JSLT File Starter Templates:** *Empty JSLT File*, *Object Transform*, *Apache Camel Transform*, and *Filter & Omit Fields*.
-* **Rename & Navigation:** Safe rename refactoring, Code Outline, Go to Declaration / Imported File, Find Usages.
+  * Remove unused variables, functions, and import aliases.
+  * Create `let` variable or `def` function stubs for undefined references.
+* **Static Checks:** Left-biased object `+` merge warning, variable shadowing in nested scopes, circular import detection, function arity validation, and duplicate keys/declarations.
+* **Navigation & Refactoring:** Safe rename refactoring, Code Outline, Go to Declaration / Imported File, and Find Usages.
 
-### Language Injection & Code Style
-* **Language Injection:** Highlights and edits JSLT inside **YAML** (`>`), **Java** (`"` and `"""`), **Kotlin** (`"""`), and **Scala** (`"""`) strings starting with `// JSLT`.
-* **Editing & Code Style:** Syntax highlighting, line commenting, brace matching, code folding, auto-formatting (`Ctrl+Alt+L`), and full indent/tab options (`SmartIndentOptionsEditor`).
+### 4. Multi-Language Injection & Code Style
+* Injects JSLT highlighting and completion into **YAML** (`>`), **Java** (`"` / `"""`), **Kotlin** (`"""`, K2 mode), and **Scala** (`"""`) strings whose content starts with `// JSLT`.
+* Full formatter (`Ctrl+Alt+L`), brace matching, code folding, line commenting, and indent/tab options (`SmartIndentOptionsEditor`).
 
 ---
 
-## Building & Testing
+## ⌨️ Shortcuts & Templates
 
+| Feature | Trigger / Shortcut | Description |
+| :--- | :--- | :--- |
+| **Quick Documentation** | <kbd>Ctrl</kbd>+<kbd>Q</kbd> / Hover | Signature, examples, gotcha notes, and `//` doc comments |
+| **Parameter Info** | <kbd>Ctrl</kbd>+<kbd>P</kbd> | Highlights active parameter in function calls |
+| **Quick Fixes** | <kbd>Alt</kbd>+<kbd>Enter</kbd> | Escape `\\`, simplify `if`/`size`, remove unused, create `let`/`def` |
+| **Format Code** | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> | Reformat JSLT with configurable indent & tab settings |
+| **Live Templates** | `let`, `def`, `for`, `forobj`, `ife`, `match`, `merge`, `omit`, `parent`, `nullsafe`, `pipe`, `tsms` | Expand JSLT idioms (including `let parent = .` in loops and ms-to-sec timestamps) |
+| **Postfix Templates** | `.for`, `.if`, `.size`, `.str`, `.fallback`, `.notnull` | Wrap expressions into comprehensions, fallbacks, or null guards |
+| **New → JSLT File** | Project Tree / `Alt+Insert` | Starter templates: *Empty*, *Object Transform*, *Apache Camel*, *Filter & Omit* |
+
+---
+
+## 📦 Installation
+
+### Option 1: From GitHub Releases
+1. Download the latest `.zip` from [**Releases**](https://github.com/DineshSolanki/jslt-intellij-plugin/releases).
+2. In your JetBrains IDE, open **Settings → Plugins → ⚙ → Install Plugin from Disk...** and select the `.zip`.
+
+### Option 2: Build from Source (JDK 21)
 ```bash
-# Run unit & platform tests (32 tests)
-./gradlew test
-
-# Build distributable plugin ZIP (build/distributions/)
-./gradlew buildPlugin
+git clone https://github.com/DineshSolanki/jslt-intellij-plugin.git
+cd jslt-intellij-plugin
+./gradlew test buildPlugin
 ```
+The distributable plugin ZIP is generated in `build/distributions/`.
 
-### Build Notes
-* The generated parser/lexer in `src/main/gen` is checked into Git. If you modify `src/main/grammar/jslt.bnf` or `jslt.flex`, regenerate the parser/lexer from IntelliJ IDEA using the **Grammar-Kit** plugin.
-* Minimum supported IDE version: **2025.1** (`sinceBuild = 251`).
+> **Grammar-Kit Note:** Generated parser/lexer sources in `src/main/gen` are checked into Git. If you edit `src/main/grammar/jslt.bnf` or `jslt.flex`, regenerate them in IntelliJ IDEA using the **Grammar-Kit** plugin.
+
+---
+
+## 📄 License & Attribution
+
+Licensed under the [MIT License](LICENSE).  
+**JSLT Studio** is maintained by [@DineshSolanki](https://github.com/DineshSolanki) as an actively developed fork of [`fuchsst/jslt-intellij-plugin`](https://github.com/fuchsst/jslt-intellij-plugin).
