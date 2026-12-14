@@ -1,4 +1,4 @@
-# JSLT Language Support (IntelliJ Plugin)
+# JSLT Studio (IntelliJ Plugin)
 
 [![CI](https://github.com/DineshSolanki/jslt-intellij-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/DineshSolanki/jslt-intellij-plugin/actions/workflows/ci.yml)
 

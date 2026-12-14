@@ -1,7 +1,7 @@
 <idea-plugin>
-    <id>net.stefanfuchs.jslt.intellij.language.jslt-intellij-plugin</id>
-    <name>JSLT Language Support</name>
-    <vendor email="admin@stefanfuchs.dev" url="https://github.com/fuchsst">Stefan Fuchs</vendor>
+    <id>io.github.dineshsolanki.jslt.studio</id>
+    <name>JSLT Studio</name>
+    <vendor url="https://github.com/DineshSolanki/jslt-intellij-plugin">DineshSolanki</vendor>
 
     <description><![CDATA[
     Language Support for <a href="https://github.com/schibsted/jslt">JSLT</a> (v0.2.0),

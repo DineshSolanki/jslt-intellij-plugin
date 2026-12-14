@@ -7,8 +7,8 @@ plugins {
     id("org.jetbrains.grammarkit") version "2022.3.2"
 }
 
-group = "net.stefanfuchs.jslt.intellij.language"
-version = "2.0.00"
+group = "io.github.dineshsolanki.jslt.studio"
+version = "2.1.0"
 
 repositories {
     mavenCentral()
@@ -33,6 +33,12 @@ dependencies {
     }
 
     testImplementation("junit:junit:4.13.2")
+}
+
+intellijPlatform {
+    publishing {
+        token.set(providers.environmentVariable("PUBLISH_TOKEN"))
+    }
 }
 
 grammarKit {
@@ -130,7 +136,13 @@ tasks {
         sinceBuild.set("251")
         changeNotes.set(
             """
-            Minimum IDE version raised to 2025.1; removed upper build bound to stay compatible with future IDE releases.
+            <ul>
+                <li>Rebranded as JSLT Studio (maintained fork)</li>
+                <li>Upgraded runtime to JSLT 0.2.0 (Jackson 3)</li>
+                <li>Added dockable JSLT Preview tool window, External Vars, Diff view, Copy JUnit 5 Test, Run Configurations, and gutter run icons</li>
+                <li>Added context-aware JSON IntelliSense, Quick Documentation, Parameter Info, Inlay Hints, and classpath import resolution</li>
+                <li>Added gotcha inspections, Quick Fixes, Live/Postfix Templates, New JSLT File templates, and Java/Kotlin/Scala/YAML injection</li>
+            </ul>
             """.trimIndent()
         )
     }
