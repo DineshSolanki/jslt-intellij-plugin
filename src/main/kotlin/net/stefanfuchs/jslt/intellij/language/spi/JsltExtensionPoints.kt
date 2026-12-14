@@ -16,7 +16,7 @@ interface JsltCustomFunctionProvider {
 
     companion object {
         val EP_NAME: ExtensionPointName<JsltCustomFunctionProvider> =
-            ExtensionPointName.create("io.github.dineshsolanki.jslt.studio.customFunctionProvider")
+            ExtensionPointName.create("net.stefanfuchs.jslt.intellij.language.jslt-intellij-plugin.customFunctionProvider")
     }
 }
 
@@ -43,6 +43,6 @@ interface JsltPreviewActionProvider {
 
     companion object {
         val EP_NAME: ExtensionPointName<JsltPreviewActionProvider> =
-            ExtensionPointName.create("io.github.dineshsolanki.jslt.studio.previewActionProvider")
+            ExtensionPointName.create("net.stefanfuchs.jslt.intellij.language.jslt-intellij-plugin.previewActionProvider")
     }
 }
