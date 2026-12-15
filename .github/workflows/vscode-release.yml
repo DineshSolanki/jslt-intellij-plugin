@@ -58,7 +58,14 @@ jobs:
         working-directory: vscode
         run: npx --yes @vscode/vsce publish --packagePath *.vsix --oidc
 
-      - name: Publish to Open VSX (Trusted Publishing)
+      - name: Publish to Open VSX
         if: startsWith(github.ref, 'refs/tags/vscode-v')
         working-directory: vscode
-        run: npx --yes ovsx publish *.vsix --trusted-publishing
+        env:
+          OPEN_VSX_TOKEN: ${{ secrets.OPEN_VSX_TOKEN }}
+        run: |
+          if [ -n "$OPEN_VSX_TOKEN" ]; then
+            npx --yes ovsx publish *.vsix -p "$OPEN_VSX_TOKEN"
+          else
+            npx --yes ovsx publish *.vsix --trusted-publishing
+          fi
