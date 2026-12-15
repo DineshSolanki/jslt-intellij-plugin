@@ -171,7 +171,7 @@ export function findGotchaIssues(jsltText: string, externalVarNames: string[] = 
     }
 
     // 4. Left-biased `+` object merge hint
-    const mergeMatch = /(\{[^}]*\}\s*\+\s*\{[^}]*\})/.exec(lineText);
+    const mergeMatch = /(\{[^}]*\})\s*\+\s*(\{[^}]*\})/.exec(lineText);
     if (mergeMatch) {
       const startCol = mergeMatch.index;
       issues.push({
@@ -180,7 +180,9 @@ export function findGotchaIssues(jsltText: string, externalVarNames: string[] = 
         endCol: startCol + mergeMatch[0].length,
         code: 'left-biased-merge',
         severity: 'info',
-        message: 'JSLT object + merge is left-biased: the left-hand key wins on collision.'
+        message: 'JSLT object + merge is left-biased: the left-hand key wins on collision.',
+        fixTitle: 'Swap merge order (right-hand object becomes primary)',
+        replacement: `${mergeMatch[2]} + ${mergeMatch[1]}`
       });
     }
   });

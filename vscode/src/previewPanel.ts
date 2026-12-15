@@ -213,13 +213,19 @@ export class JsltPreviewManager {
       });
       this.emitStatus(status, false);
     } else {
-      this.lastError = res.message;
+      const isLibraryModuleEof =
+        res.message.includes('Encountered " <EOF>"') &&
+        /\bdef\s+[A-Za-z_][A-Za-z0-9_-]*\s*\(/.test(doc.getText());
+      const displayMsg = isLibraryModuleEof
+        ? 'Library module (def-only) — import this file from a .jslt template to execute.'
+        : res.message;
+      this.lastError = displayMsg;
       this.panel.webview.postMessage({
         type: 'result',
         ok: false,
-        status: res.message
+        status: displayMsg
       });
-      this.emitStatus('Error', true);
+      this.emitStatus(isLibraryModuleEof ? 'Module' : 'Error', !isLibraryModuleEof);
     }
   }
 
