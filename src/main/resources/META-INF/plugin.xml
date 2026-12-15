@@ -208,5 +208,14 @@
                icon="AllIcons.Actions.Execute">
             <add-to-group group-id="EditorPopupMenu" anchor="last"/>
         </group>
+
+        <action id="JsltTransformJsonAction"
+                class="net.stefanfuchs.jslt.intellij.language.actions.TransformWithJsltAction"
+                text="Transform with JSLT..."
+                description="Pair this JSON file with a new or existing JSLT file and open JSLT Preview"
+                icon="AllIcons.Actions.Execute">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
+        </action>
     </actions>
 </idea-plugin>
