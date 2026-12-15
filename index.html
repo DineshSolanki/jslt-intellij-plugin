@@ -25,7 +25,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    html, body { scroll-behavior: smooth; overflow-x: hidden; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background:
@@ -116,7 +116,7 @@
       color: var(--muted); background: transparent; border: 1px solid transparent; cursor: pointer;
     }
     .ide-tab.active { color: var(--text); background: rgba(124, 92, 255, 0.16); border-color: rgba(124, 92, 255, 0.38); }
-    .ide-pane { padding: 18px 20px; background: var(--code-bg); }
+    .ide-pane { padding: 18px 20px; background: var(--code-bg); min-width: 0; }
     .ide-pane + .ide-pane { border-left: 1px solid var(--border); }
     .pane-label {
       display: flex; align-items: center; justify-content: space-between;
@@ -148,7 +148,7 @@
     .shot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
     .shot-card {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
-      overflow: hidden; transition: border-color 0.2s ease, transform 0.2s ease;
+      overflow: hidden; transition: border-color 0.2s ease, transform 0.2s ease; min-width: 0;
     }
     .shot-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
     .shot-card img { width: 100%; display: block; border-bottom: 1px solid var(--border); background: #fff; }
@@ -160,7 +160,7 @@
     .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     .card {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 24px;
-      transition: border-color 0.2s ease, transform 0.2s ease;
+      transition: border-color 0.2s ease, transform 0.2s ease; min-width: 0;
     }
     .card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
     .card-icon {
@@ -171,7 +171,7 @@
     .card p { font-size: 0.91rem; color: var(--muted); }
 
     /* Tables */
-    .table-wrap { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .table-wrap { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 0.91rem; }
     th, td { padding: 14px 20px; text-align: left; border-bottom: 1px solid var(--border); }
     th { background: rgba(255, 255, 255, 0.03); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
@@ -185,7 +185,7 @@
     .install-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .code-box {
       position: relative; background: var(--code-bg); border: 1px solid var(--border);
-      border-radius: 10px; padding: 14px 16px; margin-top: 12px; font-size: 0.83rem;
+      border-radius: 10px; padding: 14px 64px 14px 16px; margin-top: 12px; font-size: 0.83rem; overflow-x: auto;
     }
     .copy-btn {
       position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 6px;
@@ -205,8 +205,20 @@
       .ide-pane + .ide-pane { border-left: none; border-top: 1px solid var(--border); }
     }
     @media (max-width: 600px) {
+      .container { padding: 0 16px; }
+      .hero { padding: 40px 0 28px; }
+      section { padding: 44px 0; }
+      .section-head { margin-bottom: 28px; }
+      .pill { font-size: 0.74rem; padding: 5px 12px; flex-wrap: wrap; justify-content: center; }
+      .hero-actions { flex-direction: column; gap: 10px; margin-bottom: 28px; }
+      .hero-actions .btn { width: 100%; justify-content: center; }
+      .ide-pane { padding: 14px; }
+      pre { font-size: 0.76rem; }
+      th, td { padding: 10px 12px; font-size: 0.83rem; }
+      .card { padding: 18px; }
       .grid { grid-template-columns: 1fr; }
       .nav-links a:not(.nav-cta) { display: none; }
+      .footer-links { flex-wrap: wrap; gap: 12px; }
     }
   </style>
 </head>
