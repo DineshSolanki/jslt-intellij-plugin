@@ -29,14 +29,13 @@ jobs:
 
       - name: Resolve JSLT 0.2.0 & Jackson 3 JARs into vscode/runner/lib
         run: |
+          rm -rf vscode/runner/lib vscode/runner/out
           mkdir -p vscode/runner/lib vscode/runner/out
-          ./gradlew --no-daemon -q dependencies --configuration runtimeClasspath > /dev/null
-          find ~/.gradle/caches/modules-2/files-2.1 -type f \( \
-            -name 'jslt-0.2.0.jar' -o \
-            -name 'jackson-databind-3.3.0.jar' -o \
-            -name 'jackson-core-3.3.0.jar' -o \
-            -name 'jackson-annotations-2.23.jar' \
-          \) -exec cp {} vscode/runner/lib/ \;
+          ./gradlew --no-daemon -q copyVscodeRuntime
+          test -f vscode/runner/lib/jslt-0.2.0.jar
+          test -f vscode/runner/lib/jackson-databind-3.3.0.jar
+          test -f vscode/runner/lib/jackson-core-3.3.0.jar
+          test -f vscode/runner/lib/jackson-annotations-2.23.jar
           javac -cp "vscode/runner/lib/*" -d vscode/runner/out vscode/runner/JsltCliRunner.java
 
       - name: Install, Test & Package .vsix

@@ -35,6 +35,17 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
+tasks.register<Copy>("copyVscodeRuntime") {
+    from(configurations.runtimeClasspath)
+    include(
+        "jslt-0.2.0.jar",
+        "jackson-databind-3.3.0.jar",
+        "jackson-core-3.3.0.jar",
+        "jackson-annotations-2.23.jar"
+    )
+    into(layout.projectDirectory.dir("vscode/runner/lib"))
+}
+
 intellijPlatform {
     publishing {
         token.set(providers.environmentVariable("PUBLISH_TOKEN"))
