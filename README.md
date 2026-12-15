@@ -1,4 +1,4 @@
-<div align="center">
+<div style="text-align: center">
 
 <img src="docs/assets/intellij_logo.png" alt="JSLT Language Support Logo" width="88" height="88" />
 
@@ -8,10 +8,11 @@
 Live preview, context-aware JSON IntelliSense, external runtime variables, `classpath:` imports, gotcha inspections, and multi-language injection.
 
 [![CI](https://github.com/DineshSolanki/jslt-intellij-plugin/actions/workflows/ci.yml/badge.svg)](https://github.com/DineshSolanki/jslt-intellij-plugin/actions/workflows/ci.yml)
-[![JetBrains Marketplace](https://img.shields.io/jetbrains/plugin/v/19257-jslt-language-support?label=Marketplace&color=087cfa)](https://plugins.jetbrains.com/plugin/19257-jslt-language-support)
+[![Visual Studio Marketplace Version (short)](https://vsmarketplacebadges.dev/version-short/dineshsolanki.jslt-language-support.svg)](https://marketplace.visualstudio.com/items?itemName=dineshsolanki.jslt-language-support)
+[![IntelliJ](https://img.shields.io/jetbrains/plugin/v/19257-jslt-language-support?label=IntelliJ&logo=intellijidea)](https://plugins.jetbrains.com/plugin/19257-jslt-language-support)
+![JetBrains Plugin Downloads](https://img.shields.io/jetbrains/plugin/d/19257-jslt-language-support?label=Intellij%20Downloads&link=https%3A%2F%2Fplugins.jetbrains.com%2Fplugin%2F19257-jslt-language-support)
 [![Website](https://img.shields.io/badge/docs-GitHub%20Pages-7c5cff)](https://dineshsolanki.github.io/jslt-intellij-plugin/)
 [![JSLT](https://img.shields.io/badge/JSLT-0.2.0%20(Jackson%203)-21d789)](https://github.com/schibsted/jslt/releases/tag/0.2.0)
-[![IntelliJ](https://img.shields.io/badge/IntelliJ-2025.1%2B-000000?logo=intellijidea)](https://plugins.jetbrains.com/plugin/19257-jslt-language-support)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 [Marketplace](https://plugins.jetbrains.com/plugin/19257-jslt-language-support) • [Website](https://dineshsolanki.github.io/jslt-intellij-plugin/) • [Screenshots](#-screenshots) • [Features](#-features) • [Shortcuts & Templates](#-shortcuts--templates) • [Install](#-installation)
@@ -38,13 +39,13 @@ Live preview, context-aware JSON IntelliSense, external runtime variables, `clas
 
 <table>
   <tr>
-    <td width="50%">
+    <td style="width: 50%;">
       <strong>Live Preview Tool Window</strong><br/>
       <sub>Split-view with JSON Input, External Vars, Expected Output Diff, Copy JUnit 5 Test &amp; Experimental <code>group-by</code>.</sub>
       <br/><br/>
       <img src="docs/screenshots/preview-tool-window.png" alt="JSLT Preview Tool Window" />
     </td>
-    <td width="50%">
+    <td style="width: 50%;">
       <strong>Transformation Executor Dialog</strong><br/>
       <sub>Instant async execution on open/edit with line-numbered JSLT &amp; JSON editors.</sub>
       <br/><br/>
@@ -52,13 +53,13 @@ Live preview, context-aware JSON IntelliSense, external runtime variables, `clas
     </td>
   </tr>
   <tr>
-    <td width="50%">
+    <td style="width: 50%;">
       <strong>Project Settings (Kotlin UI DSL v2)</strong><br/>
       <sub>Configure external runtime variables (Apache Camel preset), custom Java functions &amp; <code>ExperimentalModule</code>.</sub>
       <br/><br/>
       <img src="docs/screenshots/settings-page.png" alt="JSLT Settings Page" />
     </td>
-    <td width="50%">
+    <td style="width: 50%;">
       <strong>Run Configuration Editor</strong><br/>
       <sub>Save JSLT + JSON + External Vars pairs as Run Configurations or run from the green ▶ gutter icon.</sub>
       <br/><br/>
