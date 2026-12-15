@@ -84,7 +84,11 @@ export class JsltPreviewManager {
         'jsltPreview',
         'JSLT Preview',
         vscode.ViewColumn.Beside,
-        { enableScripts: true, retainContextWhenHidden: true }
+        {
+          enableScripts: true,
+          retainContextWhenHidden: true,
+          localResourceRoots: []
+        }
       );
       this.panel.onDidDispose(() => {
         this.panel = undefined;
@@ -214,7 +218,7 @@ export class JsltPreviewManager {
       this.emitStatus(status, false);
     } else {
       const isLibraryModuleEof =
-        res.message.includes('Encountered " <EOF>"') &&
+        res.message.includes('<EOF>') &&
         /\bdef\s+[A-Za-z_][A-Za-z0-9_-]*\s*\(/.test(doc.getText());
       const displayMsg = isLibraryModuleEof
         ? 'Library module (def-only) — import this file from a .jslt template to execute.'

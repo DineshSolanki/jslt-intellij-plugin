@@ -207,6 +207,33 @@ export function findGotchaIssues(jsltText: string, externalVarNames: string[] = 
   return issues;
 }
 
+export interface QuickFixPlan {
+  issue: JsltGotchaIssue;
+  title: string;
+  editKind: 'insertTop' | 'deleteLine' | 'replaceRange';
+  replacement: string;
+}
+
+export function resolveQuickFixesForLine(
+  jsltText: string,
+  line: number,
+  externalVarNames: string[] = []
+): QuickFixPlan[] {
+  return findGotchaIssues(jsltText, externalVarNames)
+    .filter((i) => i.line === line && i.replacement !== undefined)
+    .map((issue) => ({
+      issue,
+      title: issue.fixTitle || `Fix: ${issue.message}`,
+      editKind:
+        issue.code === 'undefined-variable'
+          ? 'insertTop'
+          : issue.code === 'unused-variable'
+          ? 'deleteLine'
+          : 'replaceRange',
+      replacement: issue.replacement as string
+    }));
+}
+
 export function buildAiPrompt(params: {
   jsltText: string;
   inputJson: string;

@@ -46,6 +46,11 @@ export function activate(context: vscode.ExtensionContext): void {
   });
 
   context.subscriptions.push(
+    vscode.window.registerWebviewPanelSerializer('jsltPreview', {
+      async deserializeWebviewPanel(panel: vscode.WebviewPanel) {
+        panel.dispose();
+      }
+    }),
     vscode.window.registerTreeDataProvider('jsltExplorer', workspaceTree),
     vscode.window.registerTreeDataProvider('jsltFunctions', functionsTree),
     vscode.window.onDidChangeActiveTextEditor(updateStatusBar),

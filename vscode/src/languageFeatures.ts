@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { extractJsonSuggestions, findDefinitionTarget, findGotchaIssues, formatJslt, parseJsltSymbols } from './analysis';
+import { extractJsonSuggestions, findDefinitionTarget, findGotchaIssues, formatJslt, parseJsltSymbols, resolveQuickFixesForLine } from './analysis';
 import { formatSignature, JSLT_BUILTINS, JSLT_KEYWORDS } from './builtins';
 
 export interface PairingResolver {
@@ -16,20 +16,23 @@ export function registerLanguageFeatures(
   const diagnostics = vscode.languages.createDiagnosticCollection('jslt');
   context.subscriptions.push(diagnostics);
 
+  const getExternalVarNames = (uri: vscode.Uri): string[] => {
+    const extJson = pairing.getExternalVarsText(uri);
+    if (!extJson) return [];
+    try {
+      const parsed = JSON.parse(extJson);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return Object.keys(parsed);
+      }
+    } catch {
+      // ignore invalid external vars json
+    }
+    return [];
+  };
+
   const updateDiagnostics = (doc: vscode.TextDocument) => {
     if (doc.languageId !== 'jslt') return;
-    let extVarNames: string[] = [];
-    const extJson = pairing.getExternalVarsText(doc.uri);
-    if (extJson) {
-      try {
-        const parsed = JSON.parse(extJson);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-          extVarNames = Object.keys(parsed);
-        }
-      } catch {
-        // ignore invalid external vars json
-      }
-    }
+    const extVarNames = getExternalVarNames(doc.uri);
     const issues = findGotchaIssues(doc.getText(), extVarNames).map((issue) => {
       const range = new vscode.Range(issue.line, issue.startCol, issue.line, issue.endCol);
       const sev =
@@ -58,28 +61,48 @@ export function registerLanguageFeatures(
     vscode.languages.registerCodeActionsProvider(
       'jslt',
       {
-        provideCodeActions(document, _range, ctx) {
-          const issues = findGotchaIssues(document.getText());
+        provideCodeActions(document, range, ctx) {
+          const extVarNames = getExternalVarNames(document.uri);
+          const targetLines = new Set<number>([range.start.line]);
+          for (const d of ctx.diagnostics) {
+            targetLines.add(d.range.start.line);
+          }
+
           const actions: vscode.CodeAction[] = [];
-          for (const diag of ctx.diagnostics) {
-            const match = issues.find(
-              (i) => i.code === diag.code && i.line === diag.range.start.line && i.replacement !== undefined
-            );
-            if (!match || match.replacement === undefined) continue;
-            const fix = new vscode.CodeAction(match.fixTitle || `Fix: ${match.message}`, vscode.CodeActionKind.QuickFix);
-            fix.diagnostics = [diag];
-            fix.isPreferred = true;
-            const edit = new vscode.WorkspaceEdit();
-            if (match.code === 'undefined-variable') {
-              edit.insert(document.uri, new vscode.Position(0, 0), match.replacement);
-            } else if (match.code === 'unused-variable') {
-              const lineRange = document.lineAt(match.line).rangeIncludingLineBreak;
-              edit.delete(document.uri, lineRange);
-            } else {
-              edit.replace(document.uri, diag.range, match.replacement);
+          const seen = new Set<string>();
+
+          for (const line of targetLines) {
+            for (const plan of resolveQuickFixesForLine(document.getText(), line, extVarNames)) {
+              const key = `${plan.issue.code}:${plan.issue.line}:${plan.issue.startCol}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+
+              const fix = new vscode.CodeAction(plan.title, vscode.CodeActionKind.QuickFix);
+              const matchingDiags = ctx.diagnostics.filter(
+                (d) => d.code === plan.issue.code && d.range.start.line === plan.issue.line
+              );
+              if (matchingDiags.length > 0) {
+                fix.diagnostics = matchingDiags;
+              }
+              fix.isPreferred = true;
+
+              const edit = new vscode.WorkspaceEdit();
+              if (plan.editKind === 'insertTop') {
+                edit.insert(document.uri, new vscode.Position(0, 0), plan.replacement);
+              } else if (plan.editKind === 'deleteLine') {
+                edit.delete(document.uri, document.lineAt(plan.issue.line).rangeIncludingLineBreak);
+              } else {
+                const issueRange = new vscode.Range(
+                  plan.issue.line,
+                  plan.issue.startCol,
+                  plan.issue.line,
+                  plan.issue.endCol
+                );
+                edit.replace(document.uri, issueRange, plan.replacement);
+              }
+              fix.edit = edit;
+              actions.push(fix);
             }
-            fix.edit = edit;
-            actions.push(fix);
           }
           return actions;
         }

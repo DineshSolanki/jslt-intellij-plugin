@@ -38,8 +38,13 @@
     "languages": [
       {
         "id": "jslt",
-        "aliases": ["JSLT", "jslt"],
-        "extensions": [".jslt"],
+        "aliases": [
+          "JSLT",
+          "jslt"
+        ],
+        "extensions": [
+          ".jslt"
+        ],
         "configuration": "./language-configuration.json"
       }
     ],
@@ -179,11 +184,15 @@
     "sync-shared": "node -e \"const fs=require('fs'),p=require('path');fs.mkdirSync('shared',{recursive:true});for(const f of ['builtins.json','guardrails.json'])fs.copyFileSync(p.join('..','shared',f),p.join('shared',f));\"",
     "compile": "npm run sync-shared && tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "test": "npm run compile && node --test out/test/**/*.test.js"
+    "test": "npm run compile && node --test out/test/analysis.test.js",
+    "test:e2e": "npm run compile && node out/test/runTest.js"
   },
   "devDependencies": {
+    "@types/mocha": "^10.0.10",
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.90.0",
+    "@vscode/test-electron": "^3.1.0",
+    "mocha": "^12.0.3",
     "typescript": "^5.7.0"
   }
 }

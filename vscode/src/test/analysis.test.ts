@@ -1,6 +1,6 @@
 import * as assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildAiPrompt, buildJUnit5Test, extractJsonSuggestions, findDefinitionTarget, findGotchaIssues, formatJslt, parseJsltSymbols } from '../analysis';
+import { buildAiPrompt, buildJUnit5Test, extractJsonSuggestions, findDefinitionTarget, findGotchaIssues, formatJslt, parseJsltSymbols, resolveQuickFixesForLine } from '../analysis';
 import { formatSignature, JSLT_BUILTINS } from '../builtins';
 
 describe('JSLT VS Code Core Analysis', () => {
@@ -40,6 +40,14 @@ describe('JSLT VS Code Core Analysis', () => {
     assert.ok(codes.includes('left-biased-merge'));
     assert.ok(codes.includes('undefined-variable'));
     assert.ok(codes.includes('unused-variable'));
+
+    // Verify line-level quick fix resolution for every fixable rule
+    assert.equal(resolveQuickFixesForLine(jslt, 0)[0]?.editKind, 'deleteLine');
+    assert.equal(resolveQuickFixesForLine(jslt, 1)[0]?.replacement, '"\\\\d+"');
+    assert.equal(resolveQuickFixesForLine(jslt, 2)[0]?.replacement, 'boolean(.active)');
+    assert.equal(resolveQuickFixesForLine(jslt, 3)[0]?.replacement, 'not(.items)');
+    assert.equal(resolveQuickFixesForLine(jslt, 4)[0]?.replacement, '{"a": 2} + {"a": 1}');
+    assert.equal(resolveQuickFixesForLine(jslt, 5)[0]?.editKind, 'insertTop');
   });
 
   it('builds AI prompt and JUnit 5 test snippets', () => {
