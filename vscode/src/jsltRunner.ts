@@ -1,4 +1,5 @@
 import { ChildProcessWithoutNullStreams, spawn } from 'child_process';
+import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
 import * as vscode from 'vscode';
@@ -12,12 +13,34 @@ interface PendingRequest {
   timer: NodeJS.Timeout;
 }
 
+function resolveJavaExecutable(): string {
+  const configured = vscode.workspace.getConfiguration('jslt').get<string>('javaPath', 'java').trim();
+  if (configured && configured !== 'java') return configured;
+
+  const javaHome = process.env.JAVA_HOME;
+  if (javaHome) {
+    const exe = process.platform === 'win32' ? 'java.exe' : 'java';
+    const candidate = path.join(javaHome, 'bin', exe);
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return configured || 'java';
+}
+
 class PersistentJsltWorker {
   private proc: ChildProcessWithoutNullStreams | undefined;
   private nextId = 1;
   private pending = new Map<number, PendingRequest>();
+  private stderrBuffer = '';
 
   constructor(private readonly extensionPath: string) {}
+
+  private failAll(message: string): void {
+    for (const [id, req] of this.pending.entries()) {
+      clearTimeout(req.timer);
+      req.resolve({ ok: false, message });
+      this.pending.delete(id);
+    }
+  }
 
   private ensureStarted(): ChildProcessWithoutNullStreams {
     if (this.proc && !this.proc.killed && this.proc.exitCode === null) {
@@ -26,10 +49,23 @@ class PersistentJsltWorker {
     const runnerOut = path.join(this.extensionPath, 'runner', 'out');
     const runnerLib = path.join(this.extensionPath, 'runner', 'lib', '*');
     const cpSep = process.platform === 'win32' ? ';' : ':';
-    const javaPath = vscode.workspace.getConfiguration('jslt').get<string>('javaPath', 'java');
+    const javaExe = resolveJavaExecutable();
+    this.stderrBuffer = '';
 
-    const proc = spawn(javaPath, ['-cp', `${runnerOut}${cpSep}${runnerLib}`, 'JsltCliRunner', '--server'], {
+    const proc = spawn(javaExe, ['-cp', `${runnerOut}${cpSep}${runnerLib}`, 'JsltCliRunner', '--server'], {
       stdio: ['pipe', 'pipe', 'pipe']
+    });
+
+    proc.on('error', (err) => {
+      this.proc = undefined;
+      this.failAll(`Failed to start Java (${javaExe}): ${err.message}. Set jslt.javaPath in Settings.`);
+    });
+
+    proc.stderr.on('data', (chunk: Buffer) => {
+      this.stderrBuffer += chunk.toString('utf8');
+      if (this.stderrBuffer.length > 2000) {
+        this.stderrBuffer = this.stderrBuffer.slice(-2000);
+      }
     });
 
     const rl = readline.createInterface({ input: proc.stdout });
@@ -51,13 +87,14 @@ class PersistentJsltWorker {
       }
     });
 
-    proc.on('exit', () => {
+    proc.on('exit', (code) => {
       this.proc = undefined;
-      for (const [id, req] of this.pending.entries()) {
-        clearTimeout(req.timer);
-        req.resolve({ ok: false, message: 'JSLT worker exited unexpectedly (is Java 11+ installed?).' });
-        this.pending.delete(id);
-      }
+      const errDetail = this.stderrBuffer.trim();
+      this.failAll(
+        errDetail
+          ? `JSLT worker exited (${code}): ${errDetail}`
+          : `JSLT worker exited (${code}). Ensure Java 11+ is installed or configure jslt.javaPath.`
+      );
     });
 
     this.proc = proc;
@@ -72,7 +109,12 @@ class PersistentJsltWorker {
     baseDir: string;
     sourceName: string;
   }): Promise<JsltExecutionResult> {
-    const proc = this.ensureStarted();
+    let proc: ChildProcessWithoutNullStreams;
+    try {
+      proc = this.ensureStarted();
+    } catch (err) {
+      return Promise.resolve({ ok: false, message: String(err) });
+    }
     const id = this.nextId++;
 
     return new Promise((resolve) => {

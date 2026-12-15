@@ -11,10 +11,12 @@ export interface JsltGotchaIssue {
   line: number;
   startCol: number;
   endCol: number;
-  code: 'unescaped-regex' | 'left-biased-merge' | 'simplify-boolean' | 'simplify-not';
-  severity: 'warning' | 'info';
+  code: 'unescaped-regex' | 'left-biased-merge' | 'simplify-boolean' | 'simplify-not' | 'undefined-variable' | 'unused-variable';
+  severity: 'error' | 'warning' | 'info';
   message: string;
   replacement?: string;
+  fixTitle?: string;
+  replaceLine?: number;
 }
 
 export function extractJsonSuggestions(jsonText: string, pathSegments: string[]): JsonFieldSuggestion[] {
@@ -69,13 +71,55 @@ export function extractJsonSuggestions(jsonText: string, pathSegments: string[])
   });
 }
 
-export function findGotchaIssues(jsltText: string): JsltGotchaIssue[] {
+export function findGotchaIssues(jsltText: string, externalVarNames: string[] = []): JsltGotchaIssue[] {
   const issues: JsltGotchaIssue[] = [];
   const lines = jsltText.split(/\r?\n/);
+
+  const declaredVars = new Map<string, { line: number; col: number; lineLen: number }>();
+  const paramNames = new Set<string>(externalVarNames);
+
+  lines.forEach((lineText, idx) => {
+    if (lineText.trim().startsWith('//')) return;
+    const letMatch = /^\s*let\s+([A-Za-z_][A-Za-z0-9_-]*)\s*=/.exec(lineText);
+    if (letMatch) {
+      declaredVars.set(letMatch[1], {
+        line: idx,
+        col: lineText.indexOf(letMatch[1]),
+        lineLen: lineText.length
+      });
+    }
+    const defMatch = /^\s*def\s+[A-Za-z_][A-Za-z0-9_-]*\s*\(([^)]*)\)/.exec(lineText);
+    if (defMatch) {
+      defMatch[1].split(',').map((p) => p.trim()).filter(Boolean).forEach((p) => paramNames.add(p));
+    }
+  });
+
+  const usedVars = new Set<string>();
 
   lines.forEach((lineText, lineIdx) => {
     const trimmed = lineText.trim();
     if (trimmed.startsWith('//')) return;
+
+    // Track variable usages ($var) excluding inside string literals
+    const withoutStrings = lineText.replace(/"(?:[^"\\]|\\.)*"/g, (m) => ' '.repeat(m.length));
+    for (const varMatch of withoutStrings.matchAll(/\$([A-Za-z_][A-Za-z0-9_-]*)/g)) {
+      const name = varMatch[1];
+      usedVars.add(name);
+      if (!declaredVars.has(name) && !paramNames.has(name)) {
+        const col = varMatch.index ?? 0;
+        issues.push({
+          line: lineIdx,
+          startCol: col,
+          endCol: col + name.length + 1,
+          code: 'undefined-variable',
+          severity: 'error',
+          message: `Undefined variable '$${name}'.`,
+          fixTitle: `Declare 'let ${name} = null' at top`,
+          replacement: `let ${name} = null\n`,
+          replaceLine: 0
+        });
+      }
+    }
 
     // 1. Unescaped backslash in regex functions
     const regexCall = /\b(?:test|capture|replace|split)\s*\([^,]+,\s*"((?:[^"\\]|\\.)*)"/.exec(lineText);
@@ -140,6 +184,23 @@ export function findGotchaIssues(jsltText: string): JsltGotchaIssue[] {
       });
     }
   });
+
+  // Unused `let` declarations
+  for (const [name, pos] of declaredVars.entries()) {
+    if (!usedVars.has(name)) {
+      issues.push({
+        line: pos.line,
+        startCol: pos.col,
+        endCol: pos.col + name.length,
+        code: 'unused-variable',
+        severity: 'warning',
+        message: `Unused variable '${name}'.`,
+        fixTitle: `Remove unused 'let ${name}'`,
+        replacement: '',
+        replaceLine: pos.line
+      });
+    }
+  }
 
   return issues;
 }

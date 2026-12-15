@@ -18,10 +18,24 @@ export function registerLanguageFeatures(
 
   const updateDiagnostics = (doc: vscode.TextDocument) => {
     if (doc.languageId !== 'jslt') return;
-    const issues = findGotchaIssues(doc.getText()).map((issue) => {
+    let extVarNames: string[] = [];
+    const extJson = pairing.getExternalVarsText(doc.uri);
+    if (extJson) {
+      try {
+        const parsed = JSON.parse(extJson);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          extVarNames = Object.keys(parsed);
+        }
+      } catch {
+        // ignore invalid external vars json
+      }
+    }
+    const issues = findGotchaIssues(doc.getText(), extVarNames).map((issue) => {
       const range = new vscode.Range(issue.line, issue.startCol, issue.line, issue.endCol);
       const sev =
-        issue.severity === 'warning'
+        issue.severity === 'error'
+          ? vscode.DiagnosticSeverity.Error
+          : issue.severity === 'warning'
           ? vscode.DiagnosticSeverity.Warning
           : vscode.DiagnosticSeverity.Information;
       const diag = new vscode.Diagnostic(range, issue.message, sev);
@@ -49,14 +63,21 @@ export function registerLanguageFeatures(
           const actions: vscode.CodeAction[] = [];
           for (const diag of ctx.diagnostics) {
             const match = issues.find(
-              (i) => i.code === diag.code && i.line === diag.range.start.line && i.replacement
+              (i) => i.code === diag.code && i.line === diag.range.start.line && i.replacement !== undefined
             );
-            if (!match || !match.replacement) continue;
-            const fix = new vscode.CodeAction(`Fix: ${match.message}`, vscode.CodeActionKind.QuickFix);
+            if (!match || match.replacement === undefined) continue;
+            const fix = new vscode.CodeAction(match.fixTitle || `Fix: ${match.message}`, vscode.CodeActionKind.QuickFix);
             fix.diagnostics = [diag];
             fix.isPreferred = true;
             const edit = new vscode.WorkspaceEdit();
-            edit.replace(document.uri, diag.range, match.replacement);
+            if (match.code === 'undefined-variable') {
+              edit.insert(document.uri, new vscode.Position(0, 0), match.replacement);
+            } else if (match.code === 'unused-variable') {
+              const lineRange = document.lineAt(match.line).rangeIncludingLineBreak;
+              edit.delete(document.uri, lineRange);
+            } else {
+              edit.replace(document.uri, diag.range, match.replacement);
+            }
             fix.edit = edit;
             actions.push(fix);
           }

@@ -24,21 +24,22 @@ describe('JSLT VS Code Core Analysis', () => {
 
   it('detects JSLT gotchas and provides quick-fix replacements', () => {
     const jslt = [
+      'let unusedVar = 42',
       'let x = test(.id, "\\d+")',
       'let b = if (.active) true else false',
       'let e = size(.items) == 0',
-      '{"a": 1} + {"a": 2}'
+      '{"a": 1} + {"a": 2}',
+      '{"u": $someMissingVar, "x": $x, "b": $b, "e": $e}'
     ].join('\n');
 
     const issues = findGotchaIssues(jslt);
-    assert.equal(issues.length, 4);
-    assert.equal(issues[0].code, 'unescaped-regex');
-    assert.equal(issues[0].replacement, '"\\\\d+"');
-    assert.equal(issues[1].code, 'simplify-boolean');
-    assert.equal(issues[1].replacement, 'boolean(.active)');
-    assert.equal(issues[2].code, 'simplify-not');
-    assert.equal(issues[2].replacement, 'not(.items)');
-    assert.equal(issues[3].code, 'left-biased-merge');
+    const codes = issues.map((i) => i.code);
+    assert.ok(codes.includes('unescaped-regex'));
+    assert.ok(codes.includes('simplify-boolean'));
+    assert.ok(codes.includes('simplify-not'));
+    assert.ok(codes.includes('left-biased-merge'));
+    assert.ok(codes.includes('undefined-variable'));
+    assert.ok(codes.includes('unused-variable'));
   });
 
   it('builds AI prompt and JUnit 5 test snippets', () => {

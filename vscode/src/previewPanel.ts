@@ -105,10 +105,17 @@ export class JsltPreviewManager {
         } else if (msg.type === 'toggleExperimental') {
           this.experimentalOverride = Boolean(msg.value);
           this.scheduleRun();
-        } else if (msg.type === 'applyPreset') {
-          const json = FRAMEWORK_PRESETS[msg.preset];
-          if (json) {
-            this.extVarsByJslt.set(key, json);
+        } else if (msg.type === 'choosePreset') {
+          const picked = await vscode.window.showQuickPick(
+            [
+              { label: 'Apache Camel ($headers, $exchange)', id: 'camel' },
+              { label: 'Apache NiFi ($attributes)', id: 'nifi' },
+              { label: 'Kafka Connect ($record)', id: 'kafka' }
+            ],
+            { placeHolder: 'Select External Vars Preset' }
+          );
+          if (picked && FRAMEWORK_PRESETS[picked.id]) {
+            this.extVarsByJslt.set(key, FRAMEWORK_PRESETS[picked.id]);
             this.syncStateToWebview();
             this.scheduleRun();
           }
@@ -382,12 +389,7 @@ export class JsltPreviewManager {
   <div class="toolbar">
     <button id="runBtn" class="primary">▶ Run</button>
     <button id="pickBtn">Pick JSON...</button>
-    <select id="presetSelect" title="Populate External Vars Preset">
-      <option value="">External Vars Preset...</option>
-      <option value="camel">Apache Camel ($headers, $exchange)</option>
-      <option value="nifi">Apache NiFi ($attributes)</option>
-      <option value="kafka">Kafka Connect ($record)</option>
-    </select>
+    <button id="presetBtn">Presets ▾</button>
     <button id="diffBtn">Diff Expected</button>
     <button id="junitBtn">Copy JUnit 5</button>
     <button id="aiBtn">Copy AI Prompt</button>
@@ -423,7 +425,6 @@ export class JsltPreviewManager {
   const expEl = document.getElementById('expectedEditor');
   const outEl = document.getElementById('outputView');
   const statusEl = document.getElementById('statusBar');
-  const presetEl = document.getElementById('presetSelect');
   let expActive = false;
 
   document.querySelectorAll('.tab').forEach(btn => {
@@ -446,12 +447,7 @@ export class JsltPreviewManager {
     expBtn.classList.toggle('active', expActive);
     vscode.postMessage({ type: 'toggleExperimental', value: expActive });
   };
-  presetEl.onchange = () => {
-    if (presetEl.value) {
-      vscode.postMessage({ type: 'applyPreset', preset: presetEl.value });
-      presetEl.value = '';
-    }
-  };
+  document.getElementById('presetBtn').onclick = () => vscode.postMessage({ type: 'choosePreset' });
   document.getElementById('runBtn').onclick = () => vscode.postMessage({ type: 'runNow' });
   document.getElementById('pickBtn').onclick = () => vscode.postMessage({ type: 'pickJson' });
   document.getElementById('diffBtn').onclick = () => vscode.postMessage({ type: 'showDiff' });
