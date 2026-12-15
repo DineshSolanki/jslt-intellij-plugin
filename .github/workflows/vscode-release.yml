@@ -51,3 +51,27 @@ jobs:
         with:
           generate_release_notes: true
           files: vscode/*.vsix
+
+      - name: Publish to VS Code Marketplace
+        if: startsWith(github.ref, 'refs/tags/vscode-v')
+        working-directory: vscode
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -n "$VSCE_PAT" ]; then
+            npx --yes @vscode/vsce publish --packagePath *.vsix -p "$VSCE_PAT"
+          else
+            echo "VSCE_PAT not set; skipping VS Code Marketplace publish."
+          fi
+
+      - name: Publish to Open VSX
+        if: startsWith(github.ref, 'refs/tags/vscode-v')
+        working-directory: vscode
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -n "$OVSX_PAT" ]; then
+            npx --yes ovsx publish *.vsix -p "$OVSX_PAT"
+          else
+            echo "OVSX_PAT not set; skipping Open VSX publish."
+          fi
