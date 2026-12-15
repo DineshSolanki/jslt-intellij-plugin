@@ -1,6 +1,6 @@
 {
   "name": "jslt-language-support",
-  "displayName": "JSLT Language Support",
+  "displayName": "JSLT Studio",
   "description": "First-class Schibsted JSLT 0.2.0 tooling for VS Code: syntax highlighting, context-aware JSON IntelliSense, gotcha diagnostics & quick fixes, live preview with External Vars, Diff, Copy AI Prompt, and JUnit 5 export.",
   "version": "1.0.1",
   "publisher": "dineshsolanki",
