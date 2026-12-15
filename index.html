@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JSLT Language Support — IntelliJ IDEA Plugin</title>
+  <title>JSLT Language Support — JetBrains IDEs &amp; VS Code</title>
   <meta name="description" content="Full-featured JetBrains IDE plugin for Schibsted JSLT 0.2.0: Live Preview, Context-Aware JSON IntelliSense, External Vars, classpath Imports, Gotcha Inspections, Quick Fixes, and Multi-Language Injection." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -242,15 +242,15 @@
   <main>
     <section class="hero">
       <div class="container">
-        <div class="pill"><span class="dot"></span> JSLT 0.2.0 (Jackson 3) &bull; IntelliJ 2025.1+ &bull; 32 Platform Tests</div>
-        <h1><span class="gradient-text">First-Class JSLT Tooling</span> Inside JetBrains IDEs</h1>
+        <div class="pill"><span class="dot"></span> JSLT 0.2.0 (Jackson 3) &bull; JetBrains IDEs 2025.1+ &amp; VS Code</div>
+        <h1><span class="gradient-text">First-Class JSLT Tooling</span> for JetBrains IDEs &amp; VS Code</h1>
         <p class="subtitle">
           Write, validate, refactor, and live-preview Schibsted JSLT transformations with context-aware JSON IntelliSense,
           external runtime variables, <code>classpath:</code> imports, gotcha inspections, and multi-language injection.
         </p>
         <div class="hero-actions">
-          <a href="https://plugins.jetbrains.com/plugin/19257-jslt-language-support" target="_blank" rel="noreferrer" class="btn btn-primary">Install from Marketplace</a>
-          <a href="https://github.com/DineshSolanki/jslt-intellij-plugin/releases" target="_blank" rel="noreferrer" class="btn btn-secondary">Download ZIP</a>
+          <a href="https://plugins.jetbrains.com/plugin/19257-jslt-language-support" target="_blank" rel="noreferrer" class="btn btn-primary">JetBrains Marketplace</a>
+          <a href="https://github.com/DineshSolanki/jslt-intellij-plugin/releases" target="_blank" rel="noreferrer" class="btn btn-secondary">VS Code &amp; ZIP Releases</a>
           <a href="https://github.com/DineshSolanki/jslt-intellij-plugin" target="_blank" rel="noreferrer" class="btn btn-secondary">View on GitHub</a>
         </div>
 
@@ -537,19 +537,29 @@ transform: &gt;
       <div class="container">
         <div class="section-head">
           <h2>Install &amp; Build</h2>
-          <p>Compatible with IntelliJ IDEA and JetBrains IDEs 2025.1+.</p>
+          <p>Available for JetBrains IDEs (2025.1+) and Visual Studio Code (1.90+).</p>
         </div>
         <div class="install-grid">
           <div class="card">
-            <h3>Install from GitHub Releases</h3>
-            <p>Download the latest <code>.zip</code> from Releases, then in your IDE go to <strong>Settings &rarr; Plugins &rarr; &#9881; &rarr; Install Plugin from Disk...</strong></p>
+            <h3>JetBrains IDEs (Marketplace / ZIP)</h3>
+            <p>Install <strong>JSLT Language Support</strong> from JetBrains Marketplace, or download the <code>.zip</code> from Releases and use <strong>Install Plugin from Disk...</strong></p>
             <div class="code-box">
-              <code>https://github.com/DineshSolanki/jslt-intellij-plugin/releases</code>
+              <code>https://plugins.jetbrains.com/plugin/19257-jslt-language-support</code>
             </div>
           </div>
           <div class="card">
-            <h3>Build from Source</h3>
-            <p>Requires JDK 21. Run the 32-test suite and build the plugin ZIP locally:</p>
+            <h3>VS Code Extension (<code>vscode/</code>)</h3>
+            <p>Install the <code>.vsix</code> from Releases (or run tests &amp; press <code>F5</code> in VS Code):</p>
+            <div class="code-box">
+              <button class="copy-btn" data-copy="cd vscode && npm install && npm test">Copy</button>
+              <pre>cd vscode
+npm install
+npm test</pre>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Build IntelliJ Plugin from Source</h3>
+            <p>Requires JDK 21. Run the platform test suite and build the plugin ZIP locally:</p>
             <div class="code-box">
               <button class="copy-btn" data-copy="./gradlew test buildPlugin">Copy</button>
               <pre>git clone https://github.com/DineshSolanki/jslt-intellij-plugin.git
