@@ -68,10 +68,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/vscode-v')
         working-directory: vscode
         env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          OPEN_VSX_TOKEN: ${{ secrets.OPEN_VSX_TOKEN }}
         run: |
-          if [ -n "$OVSX_PAT" ]; then
-            npx --yes ovsx publish *.vsix -p "$OVSX_PAT"
+          if [ -n "$OPEN_VSX_TOKEN" ]; then
+            npx --yes ovsx publish *.vsix -p "$OPEN_VSX_TOKEN"
           else
-            echo "OVSX_PAT not set; skipping Open VSX publish."
+            echo "OPEN_VSX_TOKEN not set; skipping Open VSX publish."
           fi
