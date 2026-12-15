@@ -24,11 +24,13 @@ Live preview, context-aware JSON IntelliSense, external runtime variables, `clas
 
 | Capability | What You Get |
 | :--- | :--- |
-| **Live Preview & Diff** | Dockable split-view tool window with `150 ms` auto-run, **External Vars**, **Expected Output Diff**, **Copy JUnit 5 Test**, and **Experimental (`group-by`)** toggle |
+| **Live Preview & Diff** | Dockable split-view tool window with `150 ms` auto-run, **External Vars**, **Expected Output Diff**, **Copy JUnit 5 Test**, **Copy AI Prompt**, and **Experimental (`group-by`)** toggle |
+| **JSON-First Workflow** | Right-click any `.json` file → **Transform with JSLT...** to create or pair a `.jslt` file and launch Live Preview immediately |
 | **JSON IntelliSense** | Auto-suggests `.field` keys with types & sample previews from **paired**, **inline Preview**, or **sibling `.json`** files — even inside `for` loops, `\|` pipes, `let` aliases, and `$extVar.` |
 | **Camel / NiFi / Spring Ready** | Resolves `classpath:...` imports across resource roots and supports runtime variables (`$headers`, `$exchange`, `$properties`, `$variables`) + custom Java functions |
 | **Gotcha Inspections** | Catches unescaped regex `\`, left-biased object `+` merges, variable shadowing, redundant `if`/`size`, arity mismatches, and circular imports |
 | **4-Language Injection** | Syntax highlighting & editing inside **YAML** (`>`), **Java** (`"` / `"""`), **Kotlin** (`"""`, K2-ready), and **Scala** (`"""`) strings starting with `// JSLT` |
+| **VS Code Companion (`vscode/`)** | Official JSLT 0.2.0 persistent `--server` worker, Activity Bar Explorer & Functions sidebar, Outline, Go to Definition, Formatter, Status Bar, and shared [`builtins.json`](shared/builtins.json) / [`guardrails.json`](shared/guardrails.json) |
 
 ---
 
@@ -128,6 +130,10 @@ cd jslt-intellij-plugin
 The distributable plugin ZIP is generated in `build/distributions/`.
 
 > **Grammar-Kit Note:** Generated parser/lexer sources in `src/main/gen` are checked into Git. If you edit `src/main/grammar/jslt.bnf` or `jslt.flex`, regenerate them in IntelliJ IDEA using the **Grammar-Kit** plugin.
+
+### Option 4: VS Code Extension (`vscode/`)
+1. Download the `.vsix` from [**Releases**](https://github.com/DineshSolanki/jslt-intellij-plugin/releases) (or run `npm install && npm test` inside [`vscode/`](vscode/)).
+2. Install via **Extensions → ⋯ → Install from VSIX...** or press `F5` in VS Code to launch the Extension Development Host.
 
 ---
 
