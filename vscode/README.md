@@ -1,3 +1,5 @@
+<img src="resources/logo.png" alt="JSLT Language Support Logo" width="88" height="88" />
+
 # JSLT Language Support for VS Code
 
 First-class **Schibsted JSLT 0.2.0** (Jackson 3) tooling for Visual Studio Code.

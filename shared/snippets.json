@@ -1,0 +1,131 @@
+[
+  {
+    "name": "let",
+    "title": "Let Variable",
+    "description": "Declare a JSLT variable",
+    "variables": [
+      { "name": "NAME", "default": "var" },
+      { "name": "EXPR", "default": "." }
+    ],
+    "intellij": "let $NAME$ = $EXPR$\n$END$",
+    "vscode": ["let ${1:var} = ${2:.}", "$0"]
+  },
+  {
+    "name": "def",
+    "title": "Define Function",
+    "description": "Define a JSLT function",
+    "variables": [
+      { "name": "NAME", "default": "my-func" },
+      { "name": "PARAMS", "default": "input" }
+    ],
+    "intellij": "def $NAME$($PARAMS$)\n  $END$",
+    "vscode": ["def ${1:my-func}(${2:input})", "  $0"]
+  },
+  {
+    "name": "for",
+    "title": "For Array Comprehension",
+    "description": "Array comprehension (for)",
+    "variables": [
+      { "name": "ARRAY", "default": "." }
+    ],
+    "intellij": "[for ($ARRAY$) $END$]",
+    "vscode": ["[for (${1:.}) $0]"]
+  },
+  {
+    "name": "forobj",
+    "title": "For Object Comprehension",
+    "description": "Object comprehension (for)",
+    "variables": [
+      { "name": "ARRAY", "default": "." },
+      { "name": "KEY", "default": ".key" },
+      { "name": "VALUE", "default": ".value" }
+    ],
+    "intellij": "{for ($ARRAY$) $KEY$ : $VALUE$}$END$",
+    "vscode": ["{for (${1:.}) ${2:.key} : ${3:.value}}$0"]
+  },
+  {
+    "name": "ife",
+    "title": "If / Else",
+    "description": "If-else expression",
+    "variables": [
+      { "name": "COND", "default": "." },
+      { "name": "THEN", "default": "true" }
+    ],
+    "intellij": "if ($COND$)\n  $THEN$\nelse\n  $END$",
+    "vscode": ["if (${1:.})", "  ${2:true}", "else", "  $0"]
+  },
+  {
+    "name": "match",
+    "title": "Object Matcher Excluding Fields",
+    "description": "Object matcher excluding fields",
+    "variables": [
+      { "name": "EXCLUDE", "default": "field" }
+    ],
+    "intellij": "* - $EXCLUDE$ : .",
+    "vscode": ["* - ${1:field} : ."]
+  },
+  {
+    "name": "merge",
+    "title": "Object Merge Override",
+    "description": "Copy object while overriding/adding fields",
+    "variables": [
+      { "name": "KEY", "default": "key" },
+      { "name": "VAL", "default": "value" }
+    ],
+    "intellij": "{\n  \"$KEY$\": $VAL$,\n  * : .\n}$END$",
+    "vscode": ["{\n  \"${1:key}\": ${2:value},\n  * : .\n}$0"]
+  },
+  {
+    "name": "omit",
+    "title": "Wildcard Omit",
+    "description": "Copy object while omitting fields",
+    "variables": [
+      { "name": "FIELDS", "default": "secret, internal" }
+    ],
+    "intellij": "{\n  * - $FIELDS$ : .\n}$END$",
+    "vscode": ["{\n  * - ${1:secret, internal} : .\n}$0"]
+  },
+  {
+    "name": "parent",
+    "title": "Parent Binding for Loops",
+    "description": "Access parent context inside a for comprehension",
+    "variables": [
+      { "name": "PARENT", "default": "parent" },
+      { "name": "ARRAY", "default": "items" }
+    ],
+    "intellij": "let $PARENT$ = .\n[for (.$ARRAY$) {\n  \"item\": .,\n  \"parent\": $$$PARENT$$END$\n}]",
+    "vscode": ["let ${1:parent} = .", "[for (.${2:items}) {", "  \"item\": .,", "  \"parent\": $${1:parent}$0", "}]"]
+  },
+  {
+    "name": "nullsafe",
+    "title": "Null-Safe Guard",
+    "description": "Null-safe guard with default value",
+    "variables": [
+      { "name": "EXPR", "default": ".field" },
+      { "name": "DEFAULT", "default": "null" }
+    ],
+    "intellij": "if ($EXPR$ != null) $EXPR$ else $DEFAULT$$END$",
+    "vscode": ["if (${1:.field} != null) ${1:.field} else ${2:null}$0"]
+  },
+  {
+    "name": "pipe",
+    "title": "Pipe Transformation",
+    "description": "Pipe context into a transformation block",
+    "variables": [
+      { "name": "EXPR", "default": ".data" }
+    ],
+    "intellij": "$EXPR$ | {\n  $END$\n}",
+    "vscode": ["${1:.data} | {\n  $0\n}"]
+  },
+  {
+    "name": "tsms",
+    "title": "Epoch Milliseconds to Seconds",
+    "description": "Format epoch milliseconds using format-time (seconds)",
+    "variables": [
+      { "name": "TS", "default": ".timestamp" },
+      { "name": "FORMAT", "default": "yyyy-MM-dd'T'HH:mm:ssX" }
+    ],
+    "intellij": "format-time($TS$ / 1000, \"$FORMAT$\")$END$",
+    "vscode": ["format-time(${1:.timestamp} / 1000, \"${2:yyyy-MM-dd'T'HH:mm:ssX}\")$0"]
+  }
+]

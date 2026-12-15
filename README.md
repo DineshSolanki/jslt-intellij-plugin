@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="src/main/resources/META-INF/pluginIcon.svg" alt="JSLT Language Support Icon" width="72" height="72" />
+<img src="docs/assets/intellij_logo.png" alt="JSLT Language Support Logo" width="88" height="88" />
 
 # JSLT Language Support
 

@@ -1,69 +1,95 @@
 {
   "Let Variable": {
     "prefix": "let",
-    "body": ["let ${1:name} = ${2:.field}", "$0"],
+    "body": [
+      "let ${1:var} = ${2:.}",
+      "$0"
+    ],
     "description": "Declare a JSLT variable"
   },
   "Define Function": {
     "prefix": "def",
-    "body": ["def ${1:name}(${2:param})", "  ${3:$param}", "$0"],
-    "description": "Define a reusable JSLT function"
+    "body": [
+      "def ${1:my-func}(${2:input})",
+      "  $0"
+    ],
+    "description": "Define a JSLT function"
   },
   "For Array Comprehension": {
     "prefix": "for",
-    "body": ["[for (${1:.items}) ${2:.}]"],
-    "description": "Transform each element in an array"
+    "body": [
+      "[for (${1:.}) $0]"
+    ],
+    "description": "Array comprehension (for)"
   },
   "For Object Comprehension": {
     "prefix": "forobj",
-    "body": ["{for (${1:.items}) ${2:.key}: ${3:.value}}"],
-    "description": "Build an object from an array"
+    "body": [
+      "{for (${1:.}) ${2:.key} : ${3:.value}}$0"
+    ],
+    "description": "Object comprehension (for)"
   },
   "If / Else": {
     "prefix": "ife",
-    "body": ["if (${1:.condition})", "  ${2:true}", "else", "  ${3:false}"],
-    "description": "Conditional if-else expression"
+    "body": [
+      "if (${1:.})",
+      "  ${2:true}",
+      "else",
+      "  $0"
+    ],
+    "description": "If-else expression"
   },
-  "Match Branch": {
+  "Object Matcher Excluding Fields": {
     "prefix": "match",
     "body": [
-      "if (${1:.type} == \"${2:A}\")",
-      "  ${3:\"first\"}",
-      "else if (${1:.type} == \"${4:B}\")",
-      "  ${5:\"second\"}",
-      "else",
-      "  ${6:\"other\"}"
+      "* - ${1:field} : ."
     ],
-    "description": "Multi-branch conditional matching"
+    "description": "Object matcher excluding fields"
   },
-  "Object Merge": {
+  "Object Merge Override": {
     "prefix": "merge",
-    "body": ["${1:.overrides} + ${2:.defaults}"],
-    "description": "Left-biased object merge (left keys win)"
+    "body": [
+      "{\n  \"${1:key}\": ${2:value},\n  * : .\n}$0"
+    ],
+    "description": "Copy object while overriding/adding fields"
   },
   "Wildcard Omit": {
     "prefix": "omit",
-    "body": ["{\n  \"${1:keep}\": .${1:keep},\n  * - ${2:secret}: .\n}"],
-    "description": "Copy all fields except excluded keys"
+    "body": [
+      "{\n  * - ${1:secret, internal} : .\n}$0"
+    ],
+    "description": "Copy object while omitting fields"
   },
   "Parent Binding for Loops": {
     "prefix": "parent",
-    "body": ["let ${1:parent} = .", "[for (${2:.items}) {", "  \"parentId\": $${1:parent}.${3:id},", "  \"item\": .", "}]"],
-    "description": "Bind outer context before a for loop"
+    "body": [
+      "let ${1:parent} = .",
+      "[for (.${2:items}) {",
+      "  \"item\": .,",
+      "  \"parent\": $${1:parent}$0",
+      "}]"
+    ],
+    "description": "Access parent context inside a for comprehension"
   },
-  "Null-Safe Fallback": {
+  "Null-Safe Guard": {
     "prefix": "nullsafe",
-    "body": ["fallback(${1:.field}, ${2:\"default\"})"],
-    "description": "Provide fallback when value is null, [], or {}"
+    "body": [
+      "if (${1:.field} != null) ${1:.field} else ${2:null}$0"
+    ],
+    "description": "Null-safe guard with default value"
   },
   "Pipe Transformation": {
     "prefix": "pipe",
-    "body": ["${1:.} | ${2:trim(.)}"],
-    "description": "Pipe context into another expression"
+    "body": [
+      "${1:.data} | {\n  $0\n}"
+    ],
+    "description": "Pipe context into a transformation block"
   },
   "Epoch Milliseconds to Seconds": {
     "prefix": "tsms",
-    "body": ["format-time(${1:.timestampMs} / 1000, \"${2:yyyy-MM-dd'T'HH:mm:ss'Z'}\")"],
-    "description": "Convert epoch ms to seconds for format-time"
+    "body": [
+      "format-time(${1:.timestamp} / 1000, \"${2:yyyy-MM-dd'T'HH:mm:ssX}\")$0"
+    ],
+    "description": "Format epoch milliseconds using format-time (seconds)"
   }
 }
