@@ -1,74 +1,215 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Copyright 2000-2021 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license that can be found in the LICENSE file. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="40" height="40">
+    <defs>
+        <linearGradient id="bgGradBase" x1="8%" y1="8%" x2="92%" y2="92%">
+            <stop offset="0%" stop-color="#FFB300"/>
+            <stop offset="28%" stop-color="#FF0080"/>
+            <stop offset="58%" stop-color="#6C2BD9"/>
+            <stop offset="85%" stop-color="#0066FF"/>
+            <stop offset="100%" stop-color="#00B4FF"/>
+        </linearGradient>
 
-<svg
-   width="16"
-   height="16"
-   viewBox="0 0 16 16"
-   version="1.1"
-   id="svg303"
-   sodipodi:docname="jslt.svg"
-   inkscape:export-filename="/home/whstfuch/Downloads/jslt.png"
-   inkscape:export-xdpi="240"
-   inkscape:export-ydpi="240"
-   inkscape:version="1.1.2 (08b2f3d93c, 2022-04-05)"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:svg="http://www.w3.org/2000/svg">
-  <defs
-     id="defs307" />
-  <sodipodi:namedview
-     id="namedview305"
-     pagecolor="#ffffff"
-     bordercolor="#666666"
-     borderopacity="1.0"
-     inkscape:pageshadow="2"
-     inkscape:pageopacity="0.0"
-     inkscape:pagecheckerboard="0"
-     showgrid="false"
-     inkscape:zoom="26.383922"
-     inkscape:cx="11.95804"
-     inkscape:cy="12.014893"
-     inkscape:window-width="2516"
-     inkscape:window-height="1403"
-     inkscape:window-x="0"
-     inkscape:window-y="0"
-     inkscape:window-maximized="1"
-     inkscape:current-layer="g301" />
-  <g
-     fill="none"
-     fill-rule="evenodd"
-     id="g301">
-    <polygon
-       fill="#f4af3d"
-       fill-opacity="0.7"
-       points="16,16 16,9 1,9 1,16 "
-       id="polygon291"
-       transform="translate(-0.44505088,-0.44845612)" />
-    <polygon
-       fill="#9aa7b0"
-       fill-opacity="0.8"
-       points="3,5 7,5 7,1 "
-       id="polygon293"
-       transform="translate(-0.44505088,-0.44845612)" />
-    <polygon
-       fill="#9aa7b0"
-       fill-opacity="0.8"
-       points="8,6 3,6 3,8 13,8 13,1 8,1 "
-       id="polygon295"
-       transform="translate(-0.44505088,-0.44845612)" />
-    <text
-       xml:space="preserve"
-       style="font-style:normal;font-weight:normal;font-size:6.81684px;line-height:1.25;font-family:sans-serif;fill:#000000;fill-opacity:1;stroke:none;stroke-width:0.426053"
-       x="0.55663383"
-       y="13.737909"
-       id="text5742"
-       transform="scale(0.92057737,1.0862748)"><tspan
-         sodipodi:role="line"
-         id="tspan5740"
-         x="0.55663383"
-         y="13.737909"
-         style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:6.81684px;font-family:monospace;-inkscape-font-specification:'monospace Bold';fill:#231f20;fill-opacity:0.698039;stroke-width:0.426053">JSLT</tspan></text>
-  </g>
+        <radialGradient id="bgGlowOrange" cx="15%" cy="18%" r="42%">
+            <stop offset="0%" stop-color="#FFD000" stop-opacity="0.95"/>
+            <stop offset="55%" stop-color="#FF5500" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#FF0080" stop-opacity="0"/>
+        </radialGradient>
+
+        <radialGradient id="bgGlowCyan" cx="88%" cy="55%" r="45%">
+            <stop offset="0%" stop-color="#00D4FF" stop-opacity="0.9"/>
+            <stop offset="50%" stop-color="#0066FF" stop-opacity="0.4"/>
+            <stop offset="100%" stop-color="#0044CC" stop-opacity="0"/>
+        </radialGradient>
+
+        <linearGradient id="bgDarkBottomLeft" x1="0%" y1="100%" x2="65%" y2="35%">
+            <stop offset="0%" stop-color="#1E105A" stop-opacity="0.9"/>
+            <stop offset="50%" stop-color="#4A0080" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#4A0080" stop-opacity="0"/>
+        </linearGradient>
+
+        <linearGradient id="facetOverlay1" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0.22"/>
+        </linearGradient>
+
+        <linearGradient id="docGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="60%" stop-color="#EEF3FC"/>
+            <stop offset="100%" stop-color="#D6E2FA"/>
+        </linearGradient>
+
+        <linearGradient id="foldGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#DCE5F7"/>
+        </linearGradient>
+
+        <linearGradient id="bannerGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+            <stop offset="0%" stop-color="#7B2CBF"/>
+            <stop offset="45%" stop-color="#4F46E5"/>
+            <stop offset="100%" stop-color="#0055FF"/>
+        </linearGradient>
+
+        <clipPath id="outerClip">
+            <path d="M 148 52
+               L 342 52
+               Q 362 52 374 68
+               L 458 228
+               Q 472 252 456 276
+               L 432 312
+               L 432 376
+               Q 432 396 416 410
+               L 354 462
+               Q 340 472 320 472
+               L 188 472
+               Q 168 472 154 460
+               L 60 374
+               Q 46 360 46 340
+               L 46 158
+               Q 46 138 60 124
+               L 124 64
+               Q 136 52 148 52 Z"/>
+        </clipPath>
+    </defs>
+
+
+    <g clip-path="url(#outerClip)">
+        <rect x="0" y="0" width="512" height="512" fill="url(#bgGradBase)"/>
+        <rect x="0" y="0" width="512" height="512" fill="url(#bgGlowOrange)"/>
+        <rect x="0" y="0" width="512" height="512" fill="url(#bgGlowCyan)"/>
+        <rect x="0" y="0" width="512" height="512" fill="url(#bgDarkBottomLeft)"/>
+
+        <polygon points="46,240 230,95 46,370" fill="#000000" opacity="0.14"/>
+        <polygon points="340,52 472,256 385,345 290,150" fill="url(#facetOverlay1)" opacity="0.45"/>
+        <polygon points="150,472 432,312 432,472" fill="#0033AA" opacity="0.22"/>
+    </g>
+
+
+    <g>
+        <path d="M 96 98
+             L 234 98
+             L 182 182
+             L 84 234
+             L 84 110
+             Q 84 98 96 98 Z" fill="#060709"/>
+        <path d="M 98 116 L 122 116 L 122 123 L 114 123 L 114 150 L 122 150 L 122 157 L 98 157 L 98 150 L 106 150 L 106 123 L 98 123 Z"
+              fill="#FFFFFF"/>
+        <path d="M 129 116 L 154 116 L 154 123 L 146 123 L 146 143 C 146 153 140 158 131 158 C 127 158 124 157 122 155 L 125 148 C 127 150 129 151 131 151 C 136 151 138 148 138 142 L 138 123 L 129 123 Z"
+              fill="#FFFFFF"/>
+        <rect x="98" y="178" width="34" height="10" rx="2" fill="#FFFFFF"/>
+    </g>
+
+
+    <g>
+        <path d="M 194 148
+             L 326 148
+             L 384 206
+             L 384 422
+             Q 384 450 356 450
+             L 194 450
+             Q 166 450 166 422
+             L 166 176
+             Q 166 148 194 148 Z" fill="#0B0F2E" fill-opacity="0.28"/>
+        <path d="M 194 138
+             L 326 138
+             L 384 196
+             L 384 412
+             Q 384 440 356 440
+             L 194 440
+             Q 166 440 166 412
+             L 166 166
+             Q 166 138 194 138 Z" fill="url(#docGrad)"/>
+    </g>
+
+    <path d="M 326 138
+           L 326 176
+           Q 326 196 346 196
+           L 384 196 Z" fill="url(#foldGrad)"/>
+
+
+    <g fill="#2A324B">
+        <path d="M 244 166
+             C 226 166 218 174 218 190
+             L 218 202
+             C 218 209 214 213 206 214
+             L 206 224
+             C 214 225 218 229 218 236
+             L 218 248
+             C 218 264 226 272 244 272
+             L 248 272
+             L 248 260
+             L 245 260
+             C 236 260 232 256 232 247
+             L 232 235
+             C 232 226 228 221 220 219
+             C 228 217 232 212 232 203
+             L 232 191
+             C 232 182 236 178 245 178
+             L 248 178
+             L 248 166 Z"/>
+        <path d="M 306 166
+             C 324 166 332 174 332 190
+             L 332 202
+             C 332 209 336 213 344 214
+             L 344 224
+             C 336 225 332 229 332 236
+             L 332 248
+             C 332 264 324 272 306 272
+             L 302 272
+             L 302 260
+             L 305 260
+             C 314 260 318 256 318 247
+             L 318 235
+             C 318 226 322 221 330 219
+             C 322 217 318 212 318 203
+             L 318 191
+             C 318 182 314 178 305 178
+             L 302 178
+             L 302 166 Z"/>
+    </g>
+
+
+    <g fill="#5C6B8A">
+        <rect x="202" y="378" width="142" height="9" rx="4.5"/>
+        <rect x="202" y="396" width="112" height="9" rx="4.5"/>
+        <rect x="202" y="414" width="70" height="9" rx="4.5"/>
+    </g>
+
+
+    <polygon points="124,344 166,368 166,344" fill="#2A125C"/>
+
+
+    <g>
+        <path d="M 156 274
+             L 382 274
+             Q 402 274 396 294
+             L 384 334
+             Q 378 354 358 354
+             L 132 354
+             Q 112 354 118 334
+             L 130 294
+             Q 136 274 156 274 Z" fill="#080D2A" fill-opacity="0.32"/>
+        <path d="M 156 266
+             L 382 266
+             Q 402 266 396 286
+             L 384 326
+             Q 378 346 358 346
+             L 132 346
+             Q 112 346 118 326
+             L 130 286
+             Q 136 266 156 266 Z" fill="url(#bannerGrad)"/>
+        <path d="M 156 267
+             L 382 267
+             Q 400 267 395 286
+             L 383 326
+             Q 377 345 358 345
+             L 132 345
+             Q 114 345 119 326
+             L 131 286
+             Q 137 267 156 267 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.5"/>
+    </g>
+
+
+    <text x="257" y="325" text-anchor="middle"
+          font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif"
+          font-weight="800" font-size="56" letter-spacing="2" fill="#FFFFFF">JSLT
+    </text>
 </svg>
