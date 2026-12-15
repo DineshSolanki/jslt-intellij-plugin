@@ -1,0 +1,53 @@
+name: Release VS Code Extension
+
+on:
+  push:
+    tags:
+      - 'vscode-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-vsix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Resolve JSLT 0.2.0 & Jackson 3 JARs into vscode/runner/lib
+        run: |
+          mkdir -p vscode/runner/lib vscode/runner/out
+          ./gradlew --no-daemon -q dependencies > /dev/null
+          find ~/.gradle/caches/modules-2/files-2.1 -type f \( \
+            -name 'jslt-0.2.0.jar' -o \
+            -name 'jackson-databind-3.3.0.jar' -o \
+            -name 'jackson-core-3.3.0.jar' -o \
+            -name 'jackson-annotations-2.23.jar' \
+          \) -exec cp {} vscode/runner/lib/ \;
+          javac -cp "vscode/runner/lib/*" -d vscode/runner/out vscode/runner/JsltCliRunner.java
+
+      - name: Install, Test & Package .vsix
+        working-directory: vscode
+        run: |
+          npm ci
+          npm test
+          npx --yes @vscode/vsce package
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/vscode-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: vscode/*.vsix

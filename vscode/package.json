@@ -47,8 +47,39 @@
         "language": "jslt",
         "scopeName": "source.jslt",
         "path": "./syntaxes/jslt.tmLanguage.json"
+      },
+      {
+        "scopeName": "source.jslt.injection",
+        "path": "./syntaxes/jslt.injection.json",
+        "injectTo": [
+          "text.html.markdown",
+          "source.yaml",
+          "source.js",
+          "source.ts"
+        ]
       }
     ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "jslt-sidebar",
+          "title": "JSLT Studio",
+          "icon": "resources/jslt-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "jslt-sidebar": [
+        {
+          "id": "jsltExplorer",
+          "name": "JSLT Workspace"
+        },
+        {
+          "id": "jsltFunctions",
+          "name": "JSLT Functions"
+        }
+      ]
+    },
     "snippets": [
       {
         "language": "jslt",
@@ -69,6 +100,19 @@
       {
         "command": "jslt.copyAiPrompt",
         "title": "JSLT: Copy AI Prompt"
+      },
+      {
+        "command": "jslt.refreshExplorer",
+        "title": "Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "jslt.openAndPreview",
+        "title": "Open & Preview"
+      },
+      {
+        "command": "jslt.insertBuiltin",
+        "title": "Insert JSLT Function"
       }
     ],
     "menus": {
@@ -81,6 +125,13 @@
         {
           "command": "jslt.transformJson",
           "when": "resourceLangId == json || resourceLangId == jsonc",
+          "group": "navigation"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "jslt.refreshExplorer",
+          "when": "view == jsltExplorer",
           "group": "navigation"
         }
       ],

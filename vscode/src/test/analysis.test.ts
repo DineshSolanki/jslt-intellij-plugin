@@ -1,6 +1,6 @@
 import * as assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildAiPrompt, buildJUnit5Test, extractJsonSuggestions, findGotchaIssues } from '../analysis';
+import { buildAiPrompt, buildJUnit5Test, extractJsonSuggestions, findDefinitionTarget, findGotchaIssues, formatJslt, parseJsltSymbols } from '../analysis';
 import { formatSignature, JSLT_BUILTINS } from '../builtins';
 
 describe('JSLT VS Code Core Analysis', () => {
@@ -61,5 +61,36 @@ describe('JSLT VS Code Core Analysis', () => {
     assert.ok(ft);
     assert.ok(formatSignature(ft).startsWith('format-time('));
     assert.ok(ft.gotcha?.includes('SECONDS'));
+  });
+
+  it('parses Outline symbols, resolves Go to Definition, and formats JSLT', () => {
+    const jslt = [
+      'import "lib/common.jslt" as common',
+      'let prefix = "Hi "',
+      'def greet(name)',
+      '  $prefix + $name',
+      '{',
+      '"msg": greet(.user)',
+      '}'
+    ].join('\n');
+
+    const symbols = parseJsltSymbols(jslt);
+    assert.equal(symbols.length, 4);
+    assert.equal(symbols[0].kind, 'import');
+    assert.equal(symbols[1].name, '$prefix');
+    assert.equal(symbols[2].name, 'greet');
+    assert.equal(symbols[3].name, 'msg');
+
+    const varTarget = findDefinitionTarget(jslt, 3, 4);
+    assert.deepEqual(varTarget, { type: 'symbol', line: 1, col: 4 });
+
+    const fnTarget = findDefinitionTarget(jslt, 5, 9);
+    assert.deepEqual(fnTarget, { type: 'symbol', line: 2, col: 4 });
+
+    const importTarget = findDefinitionTarget(jslt, 0, 12);
+    assert.deepEqual(importTarget, { type: 'importFile', relativePath: 'lib/common.jslt' });
+
+    const formatted = formatJslt('{\n"a": {\n"b": 1\n}\n}');
+    assert.equal(formatted, '{\n  "a": {\n    "b": 1\n  }\n}\n');
   });
 });

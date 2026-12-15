@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { extractJsonSuggestions, findGotchaIssues } from './analysis';
+import { extractJsonSuggestions, findDefinitionTarget, findGotchaIssues, formatJslt, parseJsltSymbols } from './analysis';
 import { formatSignature, JSLT_BUILTINS, JSLT_KEYWORDS } from './builtins';
 
 export interface PairingResolver {
@@ -193,6 +193,58 @@ export function registerLanguageFeatures(
       '(',
       ','
     )
+  );
+
+  // Document Symbols (Outline & Breadcrumbs)
+  context.subscriptions.push(
+    vscode.languages.registerDocumentSymbolProvider('jslt', {
+      provideDocumentSymbols(document) {
+        return parseJsltSymbols(document.getText()).map((sym) => {
+          const range = new vscode.Range(sym.line, sym.startCol, sym.line, sym.endCol);
+          const kind =
+            sym.kind === 'function'
+              ? vscode.SymbolKind.Function
+              : sym.kind === 'variable'
+              ? vscode.SymbolKind.Variable
+              : sym.kind === 'import'
+              ? vscode.SymbolKind.Namespace
+              : vscode.SymbolKind.Property;
+          return new vscode.DocumentSymbol(sym.name, sym.detail || '', kind, range, range);
+        });
+      }
+    })
+  );
+
+  // Go to Definition (F12 / Ctrl+Click)
+  context.subscriptions.push(
+    vscode.languages.registerDefinitionProvider('jslt', {
+      provideDefinition(document, position) {
+        const target = findDefinitionTarget(document.getText(), position.line, position.character);
+        if (!target) return undefined;
+        if (target.type === 'symbol') {
+          return new vscode.Location(document.uri, new vscode.Position(target.line, target.col));
+        }
+        const cp = target.relativePath.replace(/^classpath:\/?/, '');
+        const resolved = path.resolve(path.dirname(document.uri.fsPath), cp);
+        if (fs.existsSync(resolved)) {
+          return new vscode.Location(vscode.Uri.file(resolved), new vscode.Position(0, 0));
+        }
+        return undefined;
+      }
+    })
+  );
+
+  // Document Formatter (Shift+Alt+F)
+  context.subscriptions.push(
+    vscode.languages.registerDocumentFormattingEditProvider('jslt', {
+      provideDocumentFormattingEdits(document, options) {
+        const fullRange = new vscode.Range(
+          document.positionAt(0),
+          document.positionAt(document.getText().length)
+        );
+        return [vscode.TextEdit.replace(fullRange, formatJslt(document.getText(), options.tabSize))];
+      }
+    })
   );
 }
 

@@ -210,3 +210,157 @@ export function buildJUnit5Test(jsltText: string, inputJson: string, expectedJso
     '}'
   ].join('\n');
 }
+
+export interface JsltSymbol {
+  name: string;
+  kind: 'import' | 'variable' | 'function' | 'key';
+  detail?: string;
+  line: number;
+  startCol: number;
+  endCol: number;
+}
+
+export function parseJsltSymbols(jsltText: string): JsltSymbol[] {
+  const symbols: JsltSymbol[] = [];
+  const lines = jsltText.split(/\r?\n/);
+
+  lines.forEach((lineText, lineIdx) => {
+    const trimmed = lineText.trim();
+    if (trimmed.startsWith('//')) return;
+
+    const importMatch = /^\s*import\s+"([^"]+)"\s+as\s+([A-Za-z_][A-Za-z0-9_-]*)/.exec(lineText);
+    if (importMatch) {
+      const col = lineText.indexOf(importMatch[2]);
+      symbols.push({
+        name: importMatch[2],
+        kind: 'import',
+        detail: importMatch[1],
+        line: lineIdx,
+        startCol: col,
+        endCol: col + importMatch[2].length
+      });
+      return;
+    }
+
+    const letMatch = /^\s*let\s+([A-Za-z_][A-Za-z0-9_-]*)\s*=/.exec(lineText);
+    if (letMatch) {
+      const col = lineText.indexOf(letMatch[1]);
+      symbols.push({
+        name: `$${letMatch[1]}`,
+        kind: 'variable',
+        line: lineIdx,
+        startCol: col,
+        endCol: col + letMatch[1].length
+      });
+      return;
+    }
+
+    const defMatch = /^\s*def\s+([A-Za-z_][A-Za-z0-9_-]*)\s*\(([^)]*)\)/.exec(lineText);
+    if (defMatch) {
+      const col = lineText.indexOf(defMatch[1]);
+      symbols.push({
+        name: defMatch[1],
+        kind: 'function',
+        detail: `(${defMatch[2]})`,
+        line: lineIdx,
+        startCol: col,
+        endCol: col + defMatch[1].length
+      });
+      return;
+    }
+
+    const keyMatch = /^\s*"([^"]+)"\s*:/.exec(lineText);
+    if (keyMatch) {
+      const col = lineText.indexOf(`"${keyMatch[1]}"`);
+      symbols.push({
+        name: keyMatch[1],
+        kind: 'key',
+        line: lineIdx,
+        startCol: col,
+        endCol: col + keyMatch[1].length + 2
+      });
+    }
+  });
+
+  return symbols;
+}
+
+export type DefinitionTarget =
+  | { type: 'symbol'; line: number; col: number }
+  | { type: 'importFile'; relativePath: string };
+
+export function findDefinitionTarget(jsltText: string, line: number, col: number): DefinitionTarget | undefined {
+  const lines = jsltText.split(/\r?\n/);
+  const lineText = lines[line] ?? '';
+
+  const importMatch = /^\s*import\s+"([^"]+)"/.exec(lineText);
+  if (importMatch) {
+    const start = lineText.indexOf(importMatch[1]);
+    if (col >= start && col <= start + importMatch[1].length) {
+      return { type: 'importFile', relativePath: importMatch[1] };
+    }
+  }
+
+  // Extract token at cursor
+  let start = col;
+  let end = col;
+  while (start > 0 && /[A-Za-z0-9_$-]/.test(lineText[start - 1])) start--;
+  while (end < lineText.length && /[A-Za-z0-9_-]/.test(lineText[end])) end++;
+  const token = lineText.slice(start, end);
+  if (!token) return undefined;
+
+  const symbols = parseJsltSymbols(jsltText);
+  if (token.startsWith('$')) {
+    const found = symbols.find((s) => s.kind === 'variable' && s.name === token);
+    if (found) return { type: 'symbol', line: found.line, col: found.startCol };
+  } else {
+    const found = symbols.find((s) => s.kind === 'function' && s.name === token);
+    if (found) return { type: 'symbol', line: found.line, col: found.startCol };
+  }
+
+  return undefined;
+}
+
+export function formatJslt(jsltText: string, indentSize = 2): string {
+  const lines = jsltText.split(/\r?\n/);
+  const out: string[] = [];
+  let depth = 0;
+
+  for (const raw of lines) {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      if (out.length > 0 && out[out.length - 1] !== '') out.push('');
+      continue;
+    }
+
+    const leadingCloses = (trimmed.match(/^[}\]]+/)?.[0] ?? '').length;
+    const effectiveDepth = Math.max(0, depth - leadingCloses);
+    out.push(`${' '.repeat(effectiveDepth * indentSize)}${trimmed}`);
+
+    if (!trimmed.startsWith('//')) {
+      let inStr = false;
+      let esc = false;
+      for (let i = 0; i < trimmed.length; i++) {
+        const ch = trimmed[i];
+        if (esc) {
+          esc = false;
+          continue;
+        }
+        if (ch === '\\' && inStr) {
+          esc = true;
+          continue;
+        }
+        if (ch === '"') {
+          inStr = !inStr;
+          continue;
+        }
+        if (inStr) continue;
+        if (ch === '/' && trimmed[i + 1] === '/') break;
+        if (ch === '{' || ch === '[') depth++;
+        if (ch === '}' || ch === ']') depth = Math.max(0, depth - 1);
+      }
+    }
+  }
+
+  return `${out.join('\n').trimEnd()}\n`;
+}
