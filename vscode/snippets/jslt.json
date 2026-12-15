@@ -1,0 +1,69 @@
+{
+  "Let Variable": {
+    "prefix": "let",
+    "body": ["let ${1:name} = ${2:.field}", "$0"],
+    "description": "Declare a JSLT variable"
+  },
+  "Define Function": {
+    "prefix": "def",
+    "body": ["def ${1:name}(${2:param})", "  ${3:$param}", "$0"],
+    "description": "Define a reusable JSLT function"
+  },
+  "For Array Comprehension": {
+    "prefix": "for",
+    "body": ["[for (${1:.items}) ${2:.}]"],
+    "description": "Transform each element in an array"
+  },
+  "For Object Comprehension": {
+    "prefix": "forobj",
+    "body": ["{for (${1:.items}) ${2:.key}: ${3:.value}}"],
+    "description": "Build an object from an array"
+  },
+  "If / Else": {
+    "prefix": "ife",
+    "body": ["if (${1:.condition})", "  ${2:true}", "else", "  ${3:false}"],
+    "description": "Conditional if-else expression"
+  },
+  "Match Branch": {
+    "prefix": "match",
+    "body": [
+      "if (${1:.type} == \"${2:A}\")",
+      "  ${3:\"first\"}",
+      "else if (${1:.type} == \"${4:B}\")",
+      "  ${5:\"second\"}",
+      "else",
+      "  ${6:\"other\"}"
+    ],
+    "description": "Multi-branch conditional matching"
+  },
+  "Object Merge": {
+    "prefix": "merge",
+    "body": ["${1:.overrides} + ${2:.defaults}"],
+    "description": "Left-biased object merge (left keys win)"
+  },
+  "Wildcard Omit": {
+    "prefix": "omit",
+    "body": ["{\n  \"${1:keep}\": .${1:keep},\n  * - ${2:secret}: .\n}"],
+    "description": "Copy all fields except excluded keys"
+  },
+  "Parent Binding for Loops": {
+    "prefix": "parent",
+    "body": ["let ${1:parent} = .", "[for (${2:.items}) {", "  \"parentId\": $${1:parent}.${3:id},", "  \"item\": .", "}]"],
+    "description": "Bind outer context before a for loop"
+  },
+  "Null-Safe Fallback": {
+    "prefix": "nullsafe",
+    "body": ["fallback(${1:.field}, ${2:\"default\"})"],
+    "description": "Provide fallback when value is null, [], or {}"
+  },
+  "Pipe Transformation": {
+    "prefix": "pipe",
+    "body": ["${1:.} | ${2:trim(.)}"],
+    "description": "Pipe context into another expression"
+  },
+  "Epoch Milliseconds to Seconds": {
+    "prefix": "tsms",
+    "body": ["format-time(${1:.timestampMs} / 1000, \"${2:yyyy-MM-dd'T'HH:mm:ss'Z'}\")"],
+    "description": "Convert epoch ms to seconds for format-time"
+  }
+}

@@ -1,5 +1,10 @@
 package net.stefanfuchs.jslt.intellij.language
 
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
+import java.io.InputStreamReader
+import java.nio.charset.StandardCharsets
+
 /**
  * Single source of truth for JSLT built-in function metadata:
  * signatures, parameter lists, arity rules, and documentation.
@@ -66,288 +71,51 @@ object JsltBuiltinFunctions {
             get() = arity is ArityRule.Fixed && arity.count == 0
     }
 
-    private val specs: List<BuiltinFunctionSpec> = listOf(
-        // General
-        BuiltinFunctionSpec(
-            "contains", "General",
-            listOf(ParamSpec("element"), ParamSpec("sequence")), "boolean", ArityRule.Fixed(2),
-            "True if element is contained in sequence (array, string, or object).",
-            """contains("a", ["a", "b"]) // true"""
-        ),
-        BuiltinFunctionSpec(
-            "size", "General",
-            listOf(ParamSpec("sequence")), "integer", ArityRule.Fixed(1),
-            "Returns the number of elements in the sequence (array, object, or string).",
-            """size([1, 2, 3]) // 3"""
-        ),
-        BuiltinFunctionSpec(
-            "error", "General",
-            listOf(ParamSpec("message")), "nothing", ArityRule.Fixed(1),
-            "Halts the transform with an error message.",
-            """error("Missing required field")"""
-        ),
-        BuiltinFunctionSpec(
-            "fallback", "General",
-            listOf(ParamSpec("arg1"), ParamSpec("arg2", variadic = true)), "value", ArityRule.Variadic(1),
-            "Returns the first argument that is not null, [], or {}. Note: 0 and false are treated as valid values (not fallen back).",
-            """fallback(.nickname, .name, "anonymous")"""
-        ),
-        BuiltinFunctionSpec(
-            "min", "General",
-            listOf(ParamSpec("arg1"), ParamSpec("arg2")), "value", ArityRule.Fixed(2),
-            "Returns the argument that compares as the smallest."
-        ),
-        BuiltinFunctionSpec(
-            "max", "General",
-            listOf(ParamSpec("arg1"), ParamSpec("arg2")), "value", ArityRule.Fixed(2),
-            "Returns the argument that compares as the largest."
-        ),
+    private val specs: List<BuiltinFunctionSpec> by lazy { loadSpecs() }
 
-        // Numeric
-        BuiltinFunctionSpec(
-            "is-number", "Numeric",
-            listOf(ParamSpec("value")), "boolean", ArityRule.Fixed(1),
-            "True iff the argument is a number."
-        ),
-        BuiltinFunctionSpec(
-            "is-integer", "Numeric",
-            listOf(ParamSpec("value")), "boolean", ArityRule.Fixed(1),
-            "True iff the argument is an integral number."
-        ),
-        BuiltinFunctionSpec(
-            "is-decimal", "Numeric",
-            listOf(ParamSpec("value")), "boolean", ArityRule.Fixed(1),
-            "True iff the argument is a floating-point number."
-        ),
-        BuiltinFunctionSpec(
-            "number", "Numeric",
-            listOf(ParamSpec("value"), ParamSpec("fallback", optional = true)), "integer|float", ArityRule.Range(1, 2),
-            "Converts the argument into a number, if possible, or returns fallback."
-        ),
-        BuiltinFunctionSpec(
-            "round", "Numeric",
-            listOf(ParamSpec("float")), "integer", ArityRule.Fixed(1),
-            "Rounds its argument to the nearest integer."
-        ),
-        BuiltinFunctionSpec(
-            "floor", "Numeric",
-            listOf(ParamSpec("float")), "integer", ArityRule.Fixed(1),
-            "Rounds its argument to the nearest integer equal to or less than float."
-        ),
-        BuiltinFunctionSpec(
-            "ceiling", "Numeric",
-            listOf(ParamSpec("float")), "integer", ArityRule.Fixed(1),
-            "Rounds its argument to the nearest integer equal to or greater than float."
-        ),
-        BuiltinFunctionSpec(
-            "random", "Numeric",
-            emptyList(), "float", ArityRule.Fixed(0),
-            "Returns a random number between 0.0 (inclusive) and 1.0 (exclusive)."
-        ),
-        BuiltinFunctionSpec(
-            "sum", "Numeric",
-            listOf(ParamSpec("array")), "number", ArityRule.Fixed(1),
-            "Returns the sum of all numeric values in the array."
-        ),
-        BuiltinFunctionSpec(
-            "mod", "Numeric",
-            listOf(ParamSpec("a"), ParamSpec("d")), "integer", ArityRule.Fixed(2),
-            "Returns the result of a mod d (the remainder of integer division)."
-        ),
-        BuiltinFunctionSpec(
-            "hash-int", "Numeric",
-            listOf(ParamSpec("value")), "integer", ArityRule.Fixed(1),
-            "Computes a hash code for the input and returns it as an integer."
-        ),
+    private fun loadSpecs(): List<BuiltinFunctionSpec> {
+        val stream = JsltBuiltinFunctions::class.java.getResourceAsStream("/shared/builtins.json")
+            ?: error("Missing /shared/builtins.json resource")
+        val mapper = JsonMapper.builder().build()
+        val root = stream.use { InputStreamReader(it, StandardCharsets.UTF_8).use { reader -> mapper.readTree(reader) } }
+        return (0 until root.size()).map { i ->
+            val node = root.get(i)
+            val paramsNode = node.get("params")
+            val params = (0 until paramsNode.size()).map { pIdx ->
+                val p = paramsNode.get(pIdx)
+                ParamSpec(
+                    name = p.get("name").asString(),
+                    optional = p.get("optional")?.asBoolean() ?: false,
+                    variadic = p.get("variadic")?.asBoolean() ?: false
+                )
+            }
+            BuiltinFunctionSpec(
+                name = node.get("name").asString(),
+                category = node.get("category").asString(),
+                params = params,
+                returnType = node.get("returnType").asString(),
+                arity = parseArity(node.get("arity")),
+                description = node.get("description").asString(),
+                example = node.get("example")?.asString()
+            )
+        }
+    }
 
-        // String
-        BuiltinFunctionSpec(
-            "is-string", "String",
-            listOf(ParamSpec("value")), "boolean", ArityRule.Fixed(1),
-            "True iff the argument is a string."
-        ),
-        BuiltinFunctionSpec(
-            "string", "String",
-            listOf(ParamSpec("value")), "string", ArityRule.Fixed(1),
-            "Converts the value to a string representation."
-        ),
-        BuiltinFunctionSpec(
-            "test", "String",
-            listOf(ParamSpec("input"), ParamSpec("regexp")), "boolean", ArityRule.Fixed(2),
-            "True iff the regexp matches the input string."
-        ),
-        BuiltinFunctionSpec(
-            "capture", "String",
-            listOf(ParamSpec("input"), ParamSpec("regexp")), "object", ArityRule.Fixed(2),
-            "Captures named groups from the regexp match into an object."
-        ),
-        BuiltinFunctionSpec(
-            "split", "String",
-            listOf(ParamSpec("input"), ParamSpec("regexp")), "array", ArityRule.Fixed(2),
-            "Splits the input string on the regexp into an array of strings."
-        ),
-        BuiltinFunctionSpec(
-            "join", "String",
-            listOf(ParamSpec("array"), ParamSpec("separator")), "string", ArityRule.Fixed(2),
-            "Joins the array of values into a single string with separator."
-        ),
-        BuiltinFunctionSpec(
-            "lowercase", "String",
-            listOf(ParamSpec("string")), "string", ArityRule.Fixed(1),
-            "Converts the string to lowercase."
-        ),
-        BuiltinFunctionSpec(
-            "uppercase", "String",
-            listOf(ParamSpec("string")), "string", ArityRule.Fixed(1),
-            "Converts the string to uppercase."
-        ),
-        BuiltinFunctionSpec(
-            "sha256-hex", "String",
-            listOf(ParamSpec("string")), "string", ArityRule.Fixed(1),
-            "Computes SHA-256 hash of the string and returns it as hex."
-        ),
-        BuiltinFunctionSpec(
-            "starts-with", "String",
-            listOf(ParamSpec("tested"), ParamSpec("prefix")), "boolean", ArityRule.Fixed(2),
-            "True iff tested starts with prefix."
-        ),
-        BuiltinFunctionSpec(
-            "ends-with", "String",
-            listOf(ParamSpec("tested"), ParamSpec("suffix")), "boolean", ArityRule.Fixed(2),
-            "True iff tested ends with suffix."
-        ),
-        BuiltinFunctionSpec(
-            "from-json", "String",
-            listOf(ParamSpec("string"), ParamSpec("fallback", optional = true)), "value", ArityRule.Range(1, 2),
-            "Parses a JSON string into a value, or returns fallback on parse failure."
-        ),
-        BuiltinFunctionSpec(
-            "to-json", "String",
-            listOf(ParamSpec("value")), "string", ArityRule.Fixed(1),
-            "Serializes value into a JSON string."
-        ),
-        BuiltinFunctionSpec(
-            "replace", "String",
-            listOf(ParamSpec("value"), ParamSpec("regexp"), ParamSpec("out")), "string", ArityRule.Fixed(3),
-            "Replaces matches of regexp in value with out."
-        ),
-        BuiltinFunctionSpec(
-            "trim", "String",
-            listOf(ParamSpec("string")), "string", ArityRule.Fixed(1),
-            "Removes leading and trailing whitespace from string."
-        ),
-        BuiltinFunctionSpec(
-            "uuid", "String",
-            listOf(ParamSpec("msb", optional = true), ParamSpec("lsb", optional = true)), "string", ArityRule.Specific(setOf(0, 2)),
-            "Generates a random UUID (0 args) or a UUID from two long values (2 args)."
-        ),
+    private fun parseArity(node: JsonNode): ArityRule {
+        return when (node.get("type").asString()) {
+            "fixed" -> ArityRule.Fixed(node.get("count").asInt())
+            "range" -> ArityRule.Range(node.get("min").asInt(), node.get("max").asInt())
+            "variadic" -> ArityRule.Variadic(node.get("min").asInt())
+            "specific" -> {
+                val counts = node.get("counts")
+                val set = (0 until counts.size()).map { counts.get(it).asInt() }.toSet()
+                ArityRule.Specific(set)
+            }
+            else -> ArityRule.Variadic(0)
+        }
+    }
 
-        // Boolean
-        BuiltinFunctionSpec(
-            "boolean", "Boolean",
-            listOf(ParamSpec("value")), "boolean", ArityRule.Fixed(1),
-            "Converts the value to a boolean. Falsy values in JSLT: null, false, 0, \"\", [], and {}."
-        ),
-        BuiltinFunctionSpec(
-            "not", "Boolean",
-            listOf(ParamSpec("boolean")), "boolean", ArityRule.Fixed(1),
-            "Returns the logical negation of the boolean."
-        ),
-        BuiltinFunctionSpec(
-            "is-boolean", "Boolean",
-            listOf(ParamSpec("value")), "boolean", ArityRule.Fixed(1),
-            "True iff the value is a boolean."
-        ),
-
-        // Object
-        BuiltinFunctionSpec(
-            "is-object", "Object",
-            listOf(ParamSpec("value")), "boolean", ArityRule.Fixed(1),
-            "True iff the value is an object."
-        ),
-        BuiltinFunctionSpec(
-            "get-key", "Object",
-            listOf(ParamSpec("object"), ParamSpec("key"), ParamSpec("fallback", optional = true)), "value", ArityRule.Range(2, 3),
-            "Gets the value for key from object, or fallback (default null) if not found."
-        ),
-
-        // Array
-        BuiltinFunctionSpec(
-            "array", "Array",
-            listOf(ParamSpec("value")), "array", ArityRule.Fixed(1),
-            "Converts the value to an array."
-        ),
-        BuiltinFunctionSpec(
-            "is-array", "Array",
-            listOf(ParamSpec("value")), "boolean", ArityRule.Fixed(1),
-            "True iff the value is an array."
-        ),
-        BuiltinFunctionSpec(
-            "flatten", "Array",
-            listOf(ParamSpec("array")), "array", ArityRule.Fixed(1),
-            "Flattens nested arrays into a single-level array."
-        ),
-        BuiltinFunctionSpec(
-            "all", "Array",
-            listOf(ParamSpec("array")), "boolean", ArityRule.Fixed(1),
-            "True iff all values in array are truthy."
-        ),
-        BuiltinFunctionSpec(
-            "any", "Array",
-            listOf(ParamSpec("array")), "boolean", ArityRule.Fixed(1),
-            "True iff any value in array is truthy."
-        ),
-        BuiltinFunctionSpec(
-            "zip", "Array",
-            listOf(ParamSpec("array1"), ParamSpec("array2")), "array", ArityRule.Fixed(2),
-            "Combines two arrays element-wise into pairs."
-        ),
-        BuiltinFunctionSpec(
-            "zip-with-index", "Array",
-            listOf(ParamSpec("array")), "array", ArityRule.Fixed(1),
-            "Adds index to each element, creating {\"index\": i, \"value\": v} objects."
-        ),
-        BuiltinFunctionSpec(
-            "index-of", "Array",
-            listOf(ParamSpec("array"), ParamSpec("value")), "integer", ArityRule.Fixed(2),
-            "Returns the index of value in array, or -1 if not found."
-        ),
-
-        // Time
-        BuiltinFunctionSpec(
-            "now", "Time",
-            emptyList(), "double", ArityRule.Fixed(0),
-            "Returns current time as seconds since Unix epoch."
-        ),
-        BuiltinFunctionSpec(
-            "parse-time", "Time",
-            listOf(ParamSpec("time"), ParamSpec("format"), ParamSpec("fallback", optional = true)), "double", ArityRule.Range(2, 3),
-            "Parses time string according to Java DateTimeFormatter format into seconds since epoch (defaults to UTC if no timezone is in input/format)."
-        ),
-        BuiltinFunctionSpec(
-            "format-time", "Time",
-            listOf(ParamSpec("timestamp"), ParamSpec("format"), ParamSpec("timezone", optional = true)), "string", ArityRule.Range(2, 3),
-            "Formats timestamp (in epoch SECONDS, not milliseconds; divide ms by 1000) using format and optional timezone.",
-            """format-time(.timestampMs / 1000, "yyyy-MM-dd'T'HH:mm:ssX", "UTC")"""
-        ),
-
-        // URL
-        BuiltinFunctionSpec(
-            "parse-url", "URL",
-            listOf(ParamSpec("url")), "object", ArityRule.Fixed(1),
-            "Parses a URL string into an object with scheme, host, port, path, query, fragment."
-        ),
-
-        // ExperimentalModule
-        BuiltinFunctionSpec(
-            "group-by", "Experimental",
-            listOf(ParamSpec("array"), ParamSpec("key"), ParamSpec("value", optional = true)), "object", ArityRule.Range(2, 3),
-            "Groups array elements into an object by key (requires ExperimentalModule).",
-            """group-by(.items, .category, .name)"""
-        )
-    )
-
-    private val byName: Map<String, BuiltinFunctionSpec> = specs.associateBy { it.name }
+    private val byName: Map<String, BuiltinFunctionSpec> by lazy { specs.associateBy { it.name } }
 
     fun getSpec(name: String): BuiltinFunctionSpec? = byName[name]
 

@@ -1,0 +1,137 @@
+{
+  "name": "jslt-language-support",
+  "displayName": "JSLT Language Support",
+  "description": "First-class Schibsted JSLT 0.2.0 tooling for VS Code: syntax highlighting, context-aware JSON IntelliSense, gotcha diagnostics & quick fixes, live preview with External Vars, Diff, Copy AI Prompt, and JUnit 5 export.",
+  "version": "1.0.0",
+  "publisher": "dineshsolanki",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DineshSolanki/jslt-vscode"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Formatters",
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "jslt",
+    "json",
+    "transformation",
+    "schibsted",
+    "camel",
+    "nifi",
+    "kafka"
+  ],
+  "activationEvents": [
+    "onLanguage:jslt",
+    "onCommand:jslt.openPreview",
+    "onCommand:jslt.transformJson"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "jslt",
+        "aliases": ["JSLT", "jslt"],
+        "extensions": [".jslt"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "jslt",
+        "scopeName": "source.jslt",
+        "path": "./syntaxes/jslt.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "jslt",
+        "path": "./snippets/jslt.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "jslt.openPreview",
+        "title": "JSLT: Open Live Preview",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "jslt.transformJson",
+        "title": "JSLT: Transform with JSLT...",
+        "icon": "$(play)"
+      },
+      {
+        "command": "jslt.copyAiPrompt",
+        "title": "JSLT: Copy AI Prompt"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "jslt.openPreview",
+          "when": "resourceLangId == jslt",
+          "group": "navigation"
+        },
+        {
+          "command": "jslt.transformJson",
+          "when": "resourceLangId == json || resourceLangId == jsonc",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "jslt.openPreview",
+          "when": "resourceLangId == jslt",
+          "group": "jslt@1"
+        },
+        {
+          "command": "jslt.copyAiPrompt",
+          "when": "resourceLangId == jslt",
+          "group": "jslt@2"
+        },
+        {
+          "command": "jslt.transformJson",
+          "when": "resourceLangId == json || resourceLangId == jsonc",
+          "group": "jslt@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "JSLT Language Support",
+      "properties": {
+        "jslt.experimentalModule": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable JSLT ExperimentalModule (group-by)."
+        },
+        "jslt.autoRunDelayMs": {
+          "type": "number",
+          "default": 150,
+          "description": "Debounce delay in milliseconds before auto-running Live Preview."
+        },
+        "jslt.javaPath": {
+          "type": "string",
+          "default": "java",
+          "description": "Path to Java executable (JDK 11+) used to run the official Schibsted JSLT 0.2.0 engine."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "sync-shared": "node -e \"const fs=require('fs'),p=require('path');fs.mkdirSync('shared',{recursive:true});for(const f of ['builtins.json','guardrails.json'])fs.copyFileSync(p.join('..','shared',f),p.join('shared',f));\"",
+    "compile": "npm run sync-shared && tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test out/test/**/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.7.0"
+  }
+}

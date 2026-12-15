@@ -1,0 +1,7 @@
+[
+  "`format-time` expects epoch **seconds** (divide millisecond timestamps by `1000`).",
+  "`fallback()` treats `0` and `false` as valid (only `null`, `[]`, and `{}` fall back).",
+  "Object `+` merge is **left-biased** (the left-hand key wins on collision).",
+  "Regex escapes inside string literals require double backslashes (e.g., `\"\\\\d+\"`).",
+  "To access outer fields inside `for` loops, bind `let parent = .` beforehand."
+]

@@ -1,10 +1,22 @@
 package net.stefanfuchs.jslt.intellij.language.ai
 
+import tools.jackson.databind.json.JsonMapper
+import java.io.InputStreamReader
+import java.nio.charset.StandardCharsets
+
 /**
  * Builds a structured Markdown prompt for AI coding assistants (JetBrains AI, Junie, Copilot, Claude)
  * to generate, fix, or refine a Schibsted JSLT 0.2.0 transformation.
  */
 object JsltAiPromptBuilder {
+
+    private val guardrails: List<String> by lazy {
+        val stream = JsltAiPromptBuilder::class.java.getResourceAsStream("/shared/guardrails.json")
+            ?: return@lazy emptyList()
+        val mapper = JsonMapper.builder().build()
+        val root = stream.use { InputStreamReader(it, StandardCharsets.UTF_8).use { reader -> mapper.readTree(reader) } }
+        (0 until root.size()).map { root.get(it).asString() }
+    }
 
     fun buildPrompt(
         jsltText: String,
@@ -58,10 +70,6 @@ object JsltAiPromptBuilder {
         }
 
         appendLine("### JSLT 0.2.0 Guardrails")
-        appendLine("- `format-time` expects epoch **seconds** (divide millisecond timestamps by `1000`).")
-        appendLine("- `fallback()` treats `0` and `false` as valid (only `null`, `[]`, and `{}` fall back).")
-        appendLine("- Object `+` merge is **left-biased** (the left-hand key wins on collision).")
-        appendLine("- Regex escapes inside string literals require double backslashes (e.g., `\"\\\\d+\"`).")
-        appendLine("- To access outer fields inside `for` loops, bind `let parent = .` beforehand.")
+        guardrails.forEach { appendLine("- $it") }
     }.trimEnd()
 }

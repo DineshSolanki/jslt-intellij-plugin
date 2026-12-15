@@ -133,6 +133,12 @@ tasks {
         enabled = false
     }
 
+    processResources {
+        from("shared") {
+            into("shared")
+        }
+    }
+
     patchPluginXml {
         sinceBuild.set("251")
         changeNotes.set(

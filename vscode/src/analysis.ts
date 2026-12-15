@@ -1,0 +1,212 @@
+import * as fs from 'fs';
+import * as path from 'path';
+
+export interface JsonFieldSuggestion {
+  name: string;
+  typeText: string;
+  samplePreview?: string;
+}
+
+export interface JsltGotchaIssue {
+  line: number;
+  startCol: number;
+  endCol: number;
+  code: 'unescaped-regex' | 'left-biased-merge' | 'simplify-boolean' | 'simplify-not';
+  severity: 'warning' | 'info';
+  message: string;
+  replacement?: string;
+}
+
+export function extractJsonSuggestions(jsonText: string, pathSegments: string[]): JsonFieldSuggestion[] {
+  let current: unknown;
+  try {
+    current = JSON.parse(jsonText);
+  } catch {
+    return [];
+  }
+
+  for (const seg of pathSegments) {
+    if (Array.isArray(current)) {
+      current = current.length > 0 ? current[0] : null;
+    }
+    if (current && typeof current === 'object' && !Array.isArray(current)) {
+      current = (current as Record<string, unknown>)[seg];
+    } else {
+      return [];
+    }
+  }
+
+  if (Array.isArray(current)) {
+    current = current.length > 0 ? current[0] : null;
+  }
+  if (!current || typeof current !== 'object' || Array.isArray(current)) {
+    return [];
+  }
+
+  const obj = current as Record<string, unknown>;
+  return Object.keys(obj).map((key) => {
+    const val = obj[key];
+    let typeText = 'json';
+    let samplePreview: string | undefined;
+    if (val === null) {
+      typeText = 'null';
+      samplePreview = 'null';
+    } else if (Array.isArray(val)) {
+      typeText = `array[${val.length}]`;
+    } else if (typeof val === 'object') {
+      typeText = 'object';
+    } else if (typeof val === 'string') {
+      typeText = 'string';
+      samplePreview = `"${val.slice(0, 24)}"`;
+    } else if (typeof val === 'number') {
+      typeText = 'number';
+      samplePreview = String(val);
+    } else if (typeof val === 'boolean') {
+      typeText = 'boolean';
+      samplePreview = String(val);
+    }
+    return { name: key, typeText, samplePreview };
+  });
+}
+
+export function findGotchaIssues(jsltText: string): JsltGotchaIssue[] {
+  const issues: JsltGotchaIssue[] = [];
+  const lines = jsltText.split(/\r?\n/);
+
+  lines.forEach((lineText, lineIdx) => {
+    const trimmed = lineText.trim();
+    if (trimmed.startsWith('//')) return;
+
+    // 1. Unescaped backslash in regex functions
+    const regexCall = /\b(?:test|capture|replace|split)\s*\([^,]+,\s*"((?:[^"\\]|\\.)*)"/.exec(lineText);
+    if (regexCall) {
+      const pattern = regexCall[1];
+      if (/(?<!\\)\\[dwsDWSbB]/.test(pattern)) {
+        const startCol = lineText.indexOf(`"${pattern}"`);
+        const fixed = pattern.replace(/(?<!\\)\\([dwsDWSbB])/g, '\\\\$1');
+        issues.push({
+          line: lineIdx,
+          startCol,
+          endCol: startCol + pattern.length + 2,
+          code: 'unescaped-regex',
+          severity: 'warning',
+          message: 'Single backslash in JSLT regex literal; escape as \\\\ (e.g. "\\\\d+").',
+          replacement: `"${fixed}"`
+        });
+      }
+    }
+
+    // 2. Simplify `if (expr) true else false` -> `boolean(expr)`
+    const boolIf = /if\s*\(([^)]+)\)\s*true\s+else\s+false/.exec(lineText);
+    if (boolIf) {
+      const startCol = boolIf.index;
+      issues.push({
+        line: lineIdx,
+        startCol,
+        endCol: startCol + boolIf[0].length,
+        code: 'simplify-boolean',
+        severity: 'info',
+        message: `Can be simplified to boolean(${boolIf[1].trim()}).`,
+        replacement: `boolean(${boolIf[1].trim()})`
+      });
+    }
+
+    // 3. Simplify `size(expr) == 0` -> `not(expr)`
+    const emptySize = /size\s*\(([^)]+)\)\s*==\s*0/.exec(lineText);
+    if (emptySize) {
+      const startCol = emptySize.index;
+      issues.push({
+        line: lineIdx,
+        startCol,
+        endCol: startCol + emptySize[0].length,
+        code: 'simplify-not',
+        severity: 'info',
+        message: `Can be simplified to not(${emptySize[1].trim()}).`,
+        replacement: `not(${emptySize[1].trim()})`
+      });
+    }
+
+    // 4. Left-biased `+` object merge hint
+    const mergeMatch = /(\{[^}]*\}\s*\+\s*\{[^}]*\})/.exec(lineText);
+    if (mergeMatch) {
+      const startCol = mergeMatch.index;
+      issues.push({
+        line: lineIdx,
+        startCol,
+        endCol: startCol + mergeMatch[0].length,
+        code: 'left-biased-merge',
+        severity: 'info',
+        message: 'JSLT object + merge is left-biased: the left-hand key wins on collision.'
+      });
+    }
+  });
+
+  return issues;
+}
+
+export function buildAiPrompt(params: {
+  jsltText: string;
+  inputJson: string;
+  externalVarsJson?: string;
+  expectedOutputJson?: string;
+  lastError?: string;
+}): string {
+  const parts: string[] = [
+    'Generate or fix a valid **Schibsted JSLT 0.2.0** (Jackson 3) transformation.',
+    ''
+  ];
+
+  if (params.jsltText.trim()) {
+    parts.push('### Current JSLT', '```jslt', params.jsltText.trimEnd(), '```', '');
+  }
+  if (params.lastError?.trim()) {
+    parts.push('### Current Error', '```text', params.lastError.trim(), '```', '');
+  }
+  if (params.inputJson.trim()) {
+    parts.push('### Sample Input JSON', '```json', params.inputJson.trimEnd(), '```', '');
+  }
+  const vars = params.externalVarsJson?.trim() ?? '';
+  if (vars && vars !== '{}') {
+    parts.push('### External Runtime Variables', '```json', vars, '```', '');
+  }
+  if (params.expectedOutputJson?.trim()) {
+    parts.push('### Expected Output JSON', '```json', params.expectedOutputJson.trimEnd(), '```', '');
+  }
+
+  let guardrails: string[] = [];
+  for (const p of [
+    path.resolve(__dirname, '../shared/guardrails.json'),
+    path.resolve(__dirname, '../../shared/guardrails.json')
+  ]) {
+    if (fs.existsSync(p)) {
+      guardrails = JSON.parse(fs.readFileSync(p, 'utf8')) as string[];
+      break;
+    }
+  }
+
+  parts.push('### JSLT 0.2.0 Guardrails', ...guardrails.map((g) => `- ${g}`));
+
+  return parts.join('\n');
+}
+
+export function buildJUnit5Test(jsltText: string, inputJson: string, expectedJson: string): string {
+  return [
+    '@Test',
+    'void testJsltTransformation() {',
+    '    String jslt = """',
+    jsltText,
+    '    """;',
+    '    String inputJson = """',
+    inputJson,
+    '    """;',
+    '    String expectedJson = """',
+    expectedJson,
+    '    """;',
+    '',
+    '    var mapper = tools.jackson.databind.json.JsonMapper.builder().build();',
+    '    var expr = com.schibsted.spt.data.jslt.Parser.compileString(jslt);',
+    '    var actual = expr.apply(mapper.readTree(inputJson));',
+    '    assertEquals(mapper.readTree(expectedJson), actual);',
+    '}'
+  ].join('\n');
+}
